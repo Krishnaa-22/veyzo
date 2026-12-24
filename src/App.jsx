@@ -6,6 +6,7 @@ import Gateway from './pages/Gateway';
 import Discovery from './pages/Discovery';
 import Review from './pages/Review';
 import Account from './pages/Account';
+import RequireAuth from './auth/RequireAuth';
 
 /* A new page starts at the top; Back returns to where you were. */
 function ScrollToTop() {
@@ -24,10 +25,12 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Welcome />} />
         <Route path="/signin" element={<SignIn />} />
-        <Route path="/gateway" element={<Gateway />} />
-        <Route path="/discovery" element={<Discovery />} />
-        <Route path="/review/*" element={<Review />} />
-        <Route path="/account/*" element={<Account />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/gateway" element={<Gateway />} />
+          <Route path="/discovery" element={<Discovery />} />
+          <Route path="/review/*" element={<Review />} />
+          <Route path="/account/*" element={<Account />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

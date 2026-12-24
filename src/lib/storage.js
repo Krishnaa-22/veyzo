@@ -1,5 +1,7 @@
-/* Everything Veyzo remembers lives in this browser. The keys are the same as in the HTML prototype:
-   localStorage:   veyzoUser, veyzoProfile, veyzoPrefs, veyzoSince, veyzoReviews, veyzoQueries, veyzoDeleted
+import { currentUserEmail, logOut } from '../auth/auth';
+
+/* Who is signed in comes from Supabase (see src/auth). Everything else still lives in this browser:
+   localStorage:   veyzoProfile, veyzoPrefs, veyzoSince, veyzoReviews, veyzoQueries, veyzoDeleted
    sessionStorage: veyzo (the suggestion request being written)
    This is the file to change when Veyzo gets a server, or a phone app. */
 export function read(area, key, fallback = null) {
@@ -27,24 +29,13 @@ export function remove(area, key) {
   }
 }
 
-export function currentUser() {
-  try {
-    return localStorage.veyzoUser || 'guest';
-  } catch {
-    return 'guest';
-  }
+/* The email of the signed-in person: My Queries are saved under it. For the database use currentUserId(). */
+export const currentUser = () => currentUserEmail() || 'guest';
+
+/* A submitted request still open in this tab is closed if it belongs to someone else. It stays in their My Queries. */
+export function dropRequestOfOthers(user) {
+  const open = read('sessionStorage', 'veyzo');
+  if (open && open.created && open.owner !== user) remove('sessionStorage', 'veyzo');
 }
 
-/* Remember which email is in use (not verified) so My Queries stay separate per user */
-export function signIn(email) {
-  try {
-    const user = email.toLowerCase();
-    localStorage.veyzoUser = user;
-    const open = read('sessionStorage', 'veyzo');
-    if (open && open.created && open.owner !== user) remove('sessionStorage', 'veyzo');
-  } catch {
-    /* storage is blocked: carry on as a guest */
-  }
-}
-
-export const signOut = () => remove('localStorage', 'veyzoUser');
+export const signOut = () => logOut();

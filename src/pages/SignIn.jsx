@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import productVideo from '../assets/veyzo-product-universe.mp4';
-import { signIn } from '../lib/storage';
+import { logIn, useAuth } from '../auth/auth';
 import { usePage } from '../lib/usePage';
 
 export default function SignIn() {
   usePage('signin', 'Veyzo — Sign in');
+  const { user } = useAuth();
+  const { state } = useLocation();
+  if (user) return <Navigate to={state?.from || '/gateway'} replace />;
   return (
     <>
       <SignInBar />
@@ -195,35 +198,36 @@ function Experience() {
    so what you typed in one is still there when you come back to it. */
 function AuthPanel() {
   const [view, setView] = useState('login');
-  const [banner, setBanner] = useState(null);
+  const [message, setMessage] = useState(); // undefined until this page has something to say itself
+  const [busy, setBusy] = useState(false);
+  const { notice } = useAuth();
+  const banner = message === undefined ? notice : message;
   const panel = useRef(null);
   const timers = useRef([]);
-  const navigate = useNavigate();
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const later = (fn, wait) => timers.current.push(setTimeout(fn, wait));
-  const say = (text) => setBanner({ text, bad: false });
-  const refuse = (text) => setBanner({ text, bad: true });
+  const say = (text) => setMessage({ text, bad: false });
+  const refuse = (text) => setMessage({ text, bad: true });
 
   function show(next) {
-    setBanner(null);
+    setMessage(null);
     setView(next);
     later(() => panel.current.querySelector('[data-view]:not([hidden]) input')?.focus({ preventScroll: true }), 120);
   }
 
-  function enter(email, text) {
-    signIn(email);
-    say(text);
-    later(() => navigate('/gateway?preview=1'), 650);
-  }
-
-  function login(e) {
+  async function login(e) {
     e.preventDefault();
+    if (busy) return;
     const { email, password } = e.target.elements;
     if (!email.value.trim() || !email.checkValidity()) return refuse('Please enter a valid email address.');
     if (!password.value) return refuse('Please enter your password to continue.');
-    enter(email.value.trim(), 'Preview mode: credentials are not being verified. Opening the next screen…');
+    setMessage(null);
+    setBusy(true);
+    const problem = await logIn(email.value.trim(), password.value);
+    setBusy(false);
+    if (problem) refuse(problem);
   }
 
   function register(e) {
@@ -233,7 +237,7 @@ function AuthPanel() {
     if (!email.value.trim() || !email.checkValidity()) return refuse('Please enter a valid email address.');
     if (password.value.length < 8) return refuse('Password must be at least 8 characters long.');
     if (password.value !== confirm.value) return refuse('Passwords do not match. Please check and try again.');
-    enter(email.value.trim(), 'Preview mode: no account has been created yet. Opening the next screen…');
+    say('Creating an account is not connected yet. No account has been created.');
   }
 
   function recover(e) {
@@ -289,7 +293,7 @@ function AuthPanel() {
             >
               <TextLink onClick={() => show('recovery')}>Forgot password?</TextLink>
             </PasswordField>
-            <SubmitButton>Sign in</SubmitButton>
+            <SubmitButton disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</SubmitButton>
           </form>
           <Footer>
             New to Veyzo? <FooterLink onClick={() => show('register')}>Create an account</FooterLink>
@@ -365,7 +369,7 @@ function AuthPanel() {
         </View>
 
         <p className="mt-4.5 text-center font-label text-[12px] tracking-normal text-muted">
-          Frontend preview · Authentication backend not connected
+          Frontend preview · Registration and password reset not connected
         </p>
       </div>
     </section>
@@ -443,11 +447,12 @@ function GoogleButton({ children, onClick }) {
   );
 }
 
-function SubmitButton({ children }) {
+function SubmitButton({ children, ...props }) {
   return (
     <button
       type="submit"
-      className="group/btn-primary relative mt-1.5 inline-flex min-h-12.5 w-full cursor-pointer items-center justify-center gap-2.25 overflow-hidden rounded-full border border-cherry bg-cherry px-4.5 py-3.25 font-label text-[14.5px] font-semibold text-white [transition:transform_0.22s_cubic-bezier(0.22,1,0.36,1),background_0.22s,box-shadow_0.22s] after:pointer-events-none after:absolute after:top-0 after:left-[-120%] after:h-full after:w-[65%] after:transform-[skewX(-18deg)] after:bg-transparent after:bg-[linear-gradient(105deg,transparent,rgb(255_255_255/0.18),transparent)] after:transition-[left] after:duration-650 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:transform-[translateY(-1px)] hover:border-cherry-deep! hover:bg-cherry-deep! hover:after:left-[140%] focus-visible:rounded-[9px] active:transform-[translateY(0px)] aria-pressed:border-jet aria-pressed:bg-jet"
+      className="group/btn-primary relative mt-1.5 inline-flex min-h-12.5 w-full cursor-pointer items-center justify-center gap-2.25 overflow-hidden rounded-full border border-cherry bg-cherry px-4.5 py-3.25 font-label text-[14.5px] font-semibold text-white [transition:transform_0.22s_cubic-bezier(0.22,1,0.36,1),background_0.22s,box-shadow_0.22s] after:pointer-events-none after:absolute after:top-0 after:left-[-120%] after:h-full after:w-[65%] after:transform-[skewX(-18deg)] after:bg-transparent after:bg-[linear-gradient(105deg,transparent,rgb(255_255_255/0.18),transparent)] after:transition-[left] after:duration-650 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:transform-[translateY(-1px)] hover:border-cherry-deep! hover:bg-cherry-deep! hover:after:left-[140%] focus-visible:rounded-[9px] active:transform-[translateY(0px)] disabled:cursor-default disabled:opacity-50 aria-pressed:border-jet aria-pressed:bg-jet"
+      {...props}
     >
       <span>{children}</span>
       <svg
