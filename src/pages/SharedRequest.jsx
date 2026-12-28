@@ -53,7 +53,7 @@ export default function SharedRequest() {
         {view.state === 'missing' && (
           <Notice
             title="This link does not open a request"
-            text="It may have been deleted, or it may be invite-only. Ask the person who sent it to check."
+            text="It may have been deleted, or it may be invite-only. If you were invited, look under Share your experience, Invitations."
           >
             <Link className={plain} to="/">
               See what Veyzo is

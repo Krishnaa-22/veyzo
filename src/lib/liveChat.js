@@ -52,6 +52,9 @@ async function join(share) {
   return { community: data || null, problem };
 }
 
+/* The id of the community behind a link, or '' */
+export const communityOf = async (share) => (await join(share)).community || '';
+
 async function infoOf(community) {
   const { data, problem } = await ask(() => supabase.rpc('my_communities').eq('community_id', community), FAILED);
   return { info: data?.[0] || null, problem };

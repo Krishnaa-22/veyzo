@@ -5,7 +5,8 @@ import Select from '../components/Select';
 import Topbar from '../components/Topbar';
 import Chat from '../chat/Chat';
 import { Avatar } from '../components/Avatar';
-import { getProfile } from '../lib/account';
+import { getPrefs, getProfile } from '../lib/account';
+import { answerInvitation, myInvitations } from '../lib/invitations';
 import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
@@ -47,6 +48,15 @@ export default function Review() {
     };
   }, []);
 
+  const [invitations, setInvitations] = useState({ list: null, problem: '' });
+  const loadInvitations = useCallback(async () => {
+    const { data, problem } = await myInvitations();
+    setInvitations((old) => ({ list: data || old.list || [], problem }));
+  }, []);
+  useEffect(() => {
+    if (view !== 'g') loadInvitations();
+  }, [view, loadInvitations]);
+
   /* a real community has to be asked for first: { id, group, problem } */
   const share = view === 'g' ? shareOf(id) : '';
   const [real, setReal] = useState(null);
@@ -82,6 +92,7 @@ export default function Review() {
       </>
     );
 
+  const pending = getPrefs().invites ? (invitations.list || []).filter((i) => i.state === 'pending').length : 0;
   const tab = ['g', 'inv', 'find'].includes(view) ? view : 'temp';
 
   return (
@@ -100,7 +111,9 @@ export default function Review() {
         <p className="shrink-0 text-[12px] text-mist">
           {tab === 'find'
             ? 'Reviews by people who used it, shown because their writers agreed.'
-            : 'Open requests from other Veyzo members. Pick one you know something about.'}
+            : tab === 'inv'
+              ? 'Members who invited you to help them decide.'
+              : 'Open requests from other Veyzo members. Pick one you know something about.'}
         </p>
         <nav className="my-4.5 flex shrink-0 flex-wrap items-center gap-2">
           <Tab to={'/review/temp' + search} on={tab === 'temp' || tab === 'g'}>
@@ -110,12 +123,12 @@ export default function Review() {
             Experiences
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
-            Invitations
+            Invitations{pending ? ` (${pending})` : ''}
           </Tab>
         </nav>
         {tab === 'temp' && <PublicGroups />}
         {tab === 'find' && <Experiences />}
-        {tab === 'inv' && <Invitations />}
+        {tab === 'inv' && <Invitations invitations={invitations} reload={loadInvitations} />}
         {tab === 'g' &&
           (share && !opened ? (
             <p className="mt-20 text-center text-[15px] text-white" role="status">
@@ -131,7 +144,7 @@ export default function Review() {
             />
           ) : (
             <Unavailable
-              text="This community is closed, invite-only or no longer there."
+              text="This community is closed, invite-only or no longer there. If you were invited, accept the invitation first."
               to={'/review/temp' + search}
               label="See other requests"
             />
@@ -388,9 +401,71 @@ function Experiences() {
   );
 }
 
-/* Invitations are not built yet: nobody can send one */
-const Invitations = () => (
-  <p className="my-0 grid min-w-0 grow content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
-    No invitations yet.
-  </p>
-);
+/* Requests you were invited to. invitations: { list, problem }, list is null while loading. */
+function Invitations({ invitations, reload }) {
+  const [notes, setNotes] = useState({});
+  const [busy, setBusy] = useState('');
+  const { list, problem } = invitations;
+  async function answer(i, accept) {
+    setBusy(i.id);
+    const wrong = await answerInvitation(i.id, accept);
+    setNotes((all) => ({ ...all, [i.id]: wrong }));
+    if (!wrong) await reload();
+    setBusy('');
+  }
+
+  return (
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ marginBottom: 12 }}>
+        <RefreshButton label="Refresh invitations" onRefresh={reload} />
+      </div>
+      <div className="flex shrink-0 grow flex-wrap gap-3">
+        {(list || []).map((i) => (
+          <section key={i.id} className={cardStyle}>
+            <Person name={i.invited_by} />
+            <h3 className={nameStyle + ' wrap-anywhere'}>{i.product}</h3>
+            <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal wrap-anywhere xl:text-[18px]">
+              {budgetOf({ mode: i.budget_mode, min: i.budget_min, max: i.budget_max })}
+              <br />
+              {i.priorities.join(', ') || i.note}
+            </p>
+            <div className="mt-auto flex flex-wrap items-center gap-2 self-end">
+              {i.state === 'accepted' ? (
+                <Link className={smallButton + ' no-underline'} to={'/review/g/r' + i.share_id}>
+                  {i.open ? 'Open community' : 'Read the closed community'}
+                </Link>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
+                    disabled={!!busy}
+                    onClick={() => answer(i, true)}
+                  >
+                    Accept
+                  </button>
+                  <button type="button" className={smallButton} disabled={!!busy} onClick={() => answer(i, false)}>
+                    Decline
+                  </button>
+                </>
+              )}
+              {notes[i.id] && (
+                <p className="my-0 text-[13px] text-muted" role="status">
+                  {notes[i.id]}
+                </p>
+              )}
+            </div>
+          </section>
+        ))}
+        {!list?.length && (
+          <p
+            className="my-0 grid min-w-0 grow content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
+            role="status"
+          >
+            {problem || (list ? 'No invitations yet.' : 'Loading…')}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}

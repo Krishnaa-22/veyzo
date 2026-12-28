@@ -1,7 +1,8 @@
 /* What is inside each dropdown of the chat */
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
-import { summaryOf } from '../lib/liveChat';
+import { cancelInvite, invite, invitesOf } from '../lib/invitations';
+import { communityOf, summaryOf } from '../lib/liveChat';
 import {
   EMOJI,
   LABEL,
@@ -290,6 +291,11 @@ export function GroupMenu({ store, group, closed, run }) {
       {!closed && group.own && (
         <>
           <Separator>Your community</Separator>
+          {group.share && (
+            <Item icon="group" onClick={run.invite}>
+              Invite people
+            </Item>
+          )}
           <Item icon="clock" onClick={run.askEnd}>
             Close community
           </Item>
@@ -488,9 +494,104 @@ export function ShareCard({ group, text, copied }) {
         {!group.share
           ? 'This older request has no link.'
           : group.vis === 'Invite-only'
-            ? 'This link opens only for you until invitations are ready.'
+            ? 'This link opens only for people who accepted an invitation.'
             : 'Anyone with this link can see this request. Signed-in people can join this chat.'}
       </p>
+    </>
+  );
+}
+
+const ANSWERS = { pending: 'Not answered yet', accepted: 'Joined', declined: 'Declined' };
+
+/* For the owner: invite by email address, and see who was invited */
+export function Invite({ group }) {
+  const [community, setCommunity] = useState(group.community || '');
+  const [list, setList] = useState(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let here = true;
+    (async () => {
+      const id = community || (await communityOf(group.share));
+      const { data, problem } = id ? await invitesOf(id) : { problem: 'We could not open the invitations. Try again.' };
+      if (!here) return;
+      if (id) setCommunity(id);
+      setList(data || []);
+      setNote(problem);
+    })();
+    return () => {
+      here = false;
+    };
+  }, [group.share, community]);
+
+  async function change(call, done) {
+    setBusy(true);
+    const { problem } = await call();
+    const { data } = await invitesOf(community);
+    if (data) setList(data);
+    setNote(problem || done);
+    setBusy(false);
+    return !problem;
+  }
+  async function send(e) {
+    e.preventDefault();
+    const form = e.target;
+    const email = new FormData(form).get('email').trim();
+    if (!email) return setNote('Please enter an email address.');
+    if (list.some((i) => i.email === email.toLowerCase())) return setNote('You already invited this address.');
+    if (await change(() => invite(community, email), 'Invited. Veyzo sends no email, so let them know yourself.')) form.reset();
+  }
+
+  return (
+    <>
+      <h2 className={titleStyle}>Invite people</h2>
+      <p className="mt-0 mb-3 text-[13px] text-muted">
+        They find the invitation in Veyzo under Share your experience, Invitations, when they sign in with this address.
+      </p>
+      <form className="flex flex-wrap gap-2" noValidate onSubmit={send}>
+        <input
+          className="w-full min-w-0 grow [flex-basis:180px] rounded-[14px] border border-mist bg-white px-3 py-2.5 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke max-xs:text-[16px]"
+          name="email"
+          type="email"
+          autoComplete="off"
+          maxLength={254}
+          placeholder="friend@example.com"
+          aria-label="Email address to invite"
+        />
+        <button
+          className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
+          disabled={busy || !list}
+        >
+          Invite
+        </button>
+      </form>
+      <p className="mt-2 mb-0 text-[13px]" role="status">
+        {list ? note : 'Loading…'}
+      </p>
+      {list?.length > 0 && (
+        <ul className="mt-2 mb-0 grid list-none gap-1.5 pl-0">
+          {list.map((i) => (
+            <li key={i.id} className="flex items-center gap-2 border-t border-line pt-1.5">
+              <span className="min-w-0 grow [flex-basis:0%] wrap-anywhere">
+                {i.email}
+                <small className="block text-muted">{ANSWERS[i.state]}</small>
+              </span>
+              {i.state === 'pending' && (
+                <button
+                  className="shrink-0 cursor-pointer rounded-full border border-mist bg-white px-3 py-1.75 font-label text-[12px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet"
+                  type="button"
+                  aria-label={'Take back the invitation of ' + i.email}
+                  disabled={busy}
+                  onClick={() => change(() => cancelInvite(i.id), 'Taken back.')}
+                >
+                  Take back
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

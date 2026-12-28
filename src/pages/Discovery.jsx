@@ -620,7 +620,7 @@ function CommunityStep({ s, type, act }) {
         </Pill>
       ))}
       <p className="my-0 max-w-[75ch] text-[12px] text-muted">
-        Until invitations are ready, an invite-only request opens only for you.
+        After you create it, choose Invite people in the menu of the community.
       </p>
     </>
   );
@@ -690,7 +690,7 @@ function Community({ s, img, search, onRestart }) {
 
   async function copy() {
     if (!s.share) return setShare('This older request is saved only in this browser, so it has no link to share.');
-    if (s.vis === 'Invite-only') return setShare('This request is invite-only, so its link opens only for you.');
+    if (s.vis === 'Invite-only') return setShare('This request is invite-only. Open the community and choose Invite people in its menu.');
     const link = shareLink(s.share);
     setShare((await copyText(link)) ? 'Link copied. Anyone with it can see this request.' : 'Copy this link: ' + link);
   }

@@ -51,7 +51,7 @@ WHAT IS REAL AND WHAT IS NOT
 Saved in Supabase:       accounts, profile, photo, preferences, requests, share links, chats of real requests
                          with their photos, reviews, reactions, reports, helpful votes and XP
 Only in this browser:    stars, and chats of requests made before there was a database
-Not built yet:           invitations
+Invitations:             saved in Supabase by email address; no email is sent
 Examples on the landing page: one conversation and four verdicts, labelled as examples.
 The verdict (RECOMMEND and so on) is a simple rule over the ratings. The words under "AI Summary" come from an AI
 once it is switched on (see below); until then that is a simple rule too.

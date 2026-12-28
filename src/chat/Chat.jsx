@@ -19,6 +19,7 @@ import {
   EmojiGrid,
   GroupInfo,
   GroupMenu,
+  Invite,
   MessageMenu,
   QuickReactions,
   RequestText,
@@ -66,7 +67,7 @@ function LocalChat({ store, update, group, ...rest }) {
 }
 
 const EMPTY = { text: '', reply: null, editing: null, photo: '', mode: '' };
-const PANELS = ['full', 'ai', 'groupInfo', 'starred', 'review', 'share', 'askEnd', 'askDelete', 'emoji'];
+const PANELS = ['full', 'ai', 'groupInfo', 'starred', 'review', 'share', 'invite', 'askEnd', 'askDelete', 'emoji'];
 const TITLES = {
   message: 'Message options',
   react: 'React',
@@ -79,6 +80,7 @@ const TITLES = {
   starred: 'Starred messages',
   review: 'Review details',
   share: 'Share group',
+  invite: 'Invite people',
   askEnd: 'Close this group now? Its history becomes read-only.',
   askDelete: 'Delete this message?',
 };
@@ -375,6 +377,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
   const run = {
     groupInfo: () => openMenu('groupInfo'),
     starred: () => openMenu('starred'),
+    invite: () => openMenu('invite'),
     askEnd: () => openMenu('askEnd'),
     askDelete: () => openMenu('askDelete'),
     reviewDetails: () => openMenu('review'),
@@ -635,6 +638,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     starred: () => <Starred store={store} group={group} onJump={run.jump} />,
     review: () => picked && <ReviewDetails store={store} group={group} m={picked} />,
     share: () => <ShareCard group={group} text={menu.text} copied={menu.copied} />,
+    invite: () => <Invite group={group} />,
     askEnd: () => <Ask text={TITLES.askEnd} yes="Close group" onYes={run.end} onCancel={() => closeMenu(true)} />,
     askDelete: () => (
       <Ask text={TITLES.askDelete} yes="Delete" onYes={() => run.remove(menu.id)} onCancel={() => closeMenu(true)} />
