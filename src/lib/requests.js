@@ -57,12 +57,17 @@ export function fromRow(row) {
   };
 }
 
+/* Refusals by the database that the member can do something about, by their code */
+const REASONS = {
+  VZ001: 'You already have 10 open requests. Close or delete one in My Queries, then try again.',
+};
+
 /* Every call answers { data, problem }. problem is '' when it worked. */
 async function ask(call, problem = FAILED) {
   if (!supabase) return { problem };
   try {
     const { data, error } = await call();
-    return error ? { problem } : { data, problem: '' };
+    return error ? { problem: REASONS[error.code] || problem } : { data, problem: '' };
   } catch {
     return { problem };
   }
