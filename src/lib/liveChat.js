@@ -10,6 +10,7 @@ import { supabase } from './supabase';
 
 const FAILED = 'We could not reach this community. Check your connection and try again.';
 const NOT_SENT = 'Your message was not sent. Check your connection and try again.';
+const NO_PHOTO = 'Your photo was not sent. Check your connection and try again.';
 const NOT_POSTED = 'Your review was not posted. Check your connection and try again.';
 const NOT_CHANGED = 'That was not changed. Check your connection and try again.';
 const CLOSED = 'This group is closed. You can read it but not send messages.';
@@ -24,6 +25,11 @@ const VIS_NAME = { public: 'Public', link: 'Link-only', invite: 'Invite-only' };
 const KINDS = { question: 'Question', reply: 'Reply', suggestion: 'Product suggestion' };
 /* the newest messages that are loaded when a chat opens */
 const NEWEST = 500;
+
+const photos = () => supabase.storage.from('chat-photos');
+/* how long the address of a photo works, in seconds, and when a new one is asked for */
+const PHOTO_TIME = 3600;
+const PHOTO_RENEW = 50 * 60e3;
 
 /* "r" and the secret part of the link: the address of someone's real community, /review/g/r<share> */
 const REAL_ID = /^r([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
@@ -118,7 +124,7 @@ export function toReview(row, { who, product, shown }) {
 export const myReviews = () => ask(() => supabase.rpc('my_reviews'), FAILED);
 
 /* A row as the chat screen knows it */
-export function toMessage(row, names, me, mark = {}, reactions = []) {
+export function toMessage(row, names, me, mark = {}, reactions = [], photo = '') {
   const mine = !!row.author_id && row.author_id === me;
   return {
     id: row.id,
@@ -127,6 +133,8 @@ export function toMessage(row, names, me, mark = {}, reactions = []) {
     /* a review is not in the message itself: rid says which one it is */
     ...(row.experience_id ? { rid: row.experience_id } : { kind: KINDS[row.kind] || 'Reply', text: row.body }),
     reply: row.reply_to,
+    img: photo,
+    photo: row.photo_path || '',
     link: row.link_url || '',
     price: row.price_text || '',
     when: row.seen_text || '',
@@ -172,7 +180,7 @@ let channels = 0;
    the saved store with this chat filled in. onNew(message) runs when someone else writes. */
 export function useLiveChat(group, saved, update, latestSaved, onNew) {
   const share = group.share || '';
-  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], reviews: [], mine: [], reactions: [], info: null });
+  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], reviews: [], mine: [], reactions: [], urls: {}, info: null });
   const now = useRef(live);
   const community = useRef(group.community || null);
   const tell = useRef(onNew);
@@ -294,6 +302,26 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     };
   }, [share, refresh, change]);
 
+  /* photos are private: each one gets an address that works for an hour */
+  useEffect(() => {
+    if (live.state !== 'ready') return;
+    const old = Date.now() - PHOTO_RENEW;
+    const paths = live.rows.map((r) => r.photo_path).filter((p) => p && !(now.current.urls[p]?.at > old));
+    if (!paths.length) return;
+    const at = Date.now();
+    /* asked for: not again before it is time to renew */
+    change((l) => ({
+      urls: { ...l.urls, ...Object.fromEntries(paths.map((p) => [p, { url: l.urls[p]?.url || '', at }])) },
+    }));
+    ask(() => photos().createSignedUrls(paths, PHOTO_TIME), FAILED).then(({ data }) => {
+      const got = (data || []).filter((d) => d.signedUrl).map((d) => [d.path, { url: d.signedUrl, at }]);
+      const missed = paths.filter((p) => !got.some(([path]) => path === p));
+      /* tried again with the next refresh */
+      const later = missed.map((p) => [p, { url: '', at: 0 }]);
+      change((l) => ({ urls: { ...l.urls, ...Object.fromEntries([...later, ...got]) } }));
+    });
+  }, [live.state, live.rows, change]);
+
   /* the saved store with this chat in it */
   const fill = useCallback(
     (store, l) => {
@@ -318,6 +346,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
                 me,
                 marks[r.id],
                 (reactions.get(r.id) || []).filter((x) => x.emoji),
+                l.urls[r.photo_path]?.url,
               ),
             ),
         },
@@ -351,6 +380,19 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     return CLOSED;
   };
 
+  /* Puts a picture in the private folder. Answers { path, problem }. */
+  async function upload(picture) {
+    const path = `${community.current}/${currentUserId()}/${crypto.randomUUID()}.jpg`;
+    try {
+      const file = await (await fetch(picture)).blob();
+      const { error } = await photos().upload(path, file, { contentType: 'image/jpeg' });
+      return error ? { problem: NO_PHOTO } : { path, problem: '' };
+    } catch {
+      return { problem: NO_PHOTO };
+    }
+  }
+  const discard = (path) => path && ask(() => photos().remove([path]), '');
+
   return {
     state: live.state,
     problem: live.problem,
@@ -358,9 +400,11 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     latest,
 
     /* Each of these answers with what went wrong, or '' */
-    async send({ text, kind, reply, link, price, when }) {
+    async send({ text, kind, reply, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when });
       if (wrong) return wrong;
+      const photo = picture ? await upload(picture) : { path: null };
+      if (photo.problem) return photo.problem;
       const { data, problem, code } = await ask(
         () =>
           supabase
@@ -373,18 +417,24 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
               link_url: link || null,
               price_text: price || null,
               seen_text: when || null,
+              ...(photo.path ? { photo_path: photo.path } : {}),
             })
             .select()
             .single(),
         NOT_SENT,
       );
-      if (problem) return refused(code, problem);
+      if (problem) {
+        discard(photo.path);
+        return refused(code, problem);
+      }
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, link, price, when }) {
+    async review({ text, variant, usage, rating, features, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
+      const photo = picture ? await upload(picture) : { path: null };
+      if (photo.problem) return photo.problem;
       const { problem, code } = await ask(
         () =>
           supabase.rpc('post_review', {
@@ -397,10 +447,14 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             link_url: link || null,
             price_text: price || null,
             seen_text: when || null,
+            ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,
       );
-      if (problem) return refused(code, problem);
+      if (problem) {
+        discard(photo.path);
+        return refused(code, problem);
+      }
       await refresh();
       return '';
     },
@@ -452,7 +506,9 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       return problem || (data ? '' : CLOSED);
     },
     async remove(id) {
+      const photo = now.current.rows.find((r) => r.id === id)?.photo_path;
       const { data, problem } = await ask(() => supabase.rpc('delete_message', { message_id: id }), NOT_CHANGED);
+      if (data) discard(photo);
       await refresh();
       return problem || (data ? '' : CLOSED);
     },

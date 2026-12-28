@@ -233,7 +233,6 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
   }
   async function takePhoto(chosen) {
     if (!chosen) return;
-    if (live) return say('Photos cannot be sent in real communities yet.');
     if (!chosen.type.startsWith('image/')) return say('Choose an image file.');
     try {
       const photo = await shrinkPhoto(chosen);
@@ -326,12 +325,15 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
 
   /* what you typed stays in the box until the database has it */
   async function submitLive(target, d, text) {
-    const { editing, reply, mode } = draft;
+    const { editing, reply, mode, photo } = draft;
     const link = { link: d.link?.trim(), price: d.price?.trim(), when: d.when?.trim() };
     /* only first-hand use is a review; without it, the form posts a suggestion, as it says */
     const review = mode === 'Review' && d.owned === 'Yes';
-    if (sending.current || (!text && !mode)) return;
-    if (!text) return say('Write your message first.');
+    if (sending.current) return;
+    if (editing ? !text && !message(editing).photo : !text && (mode || !photo)) {
+      if (mode) say('Write your message first.');
+      return;
+    }
     if (!editing || text !== textOf(latest(), message(editing))) {
       const kind = mode ? 'suggestion' : reply ? 'reply' : 'question';
       sending.current = true;
@@ -346,9 +348,10 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 usage: d.usage,
                 rating: d.rating,
                 features: d.features.trim(),
+                picture: photo,
                 ...link,
               })
-            : live.send({ text, kind, reply, ...link }),
+            : live.send({ text, kind, reply, picture: photo, ...link }),
         review ? 'Review posted in this community.' : '',
       );
       sending.current = false;
@@ -357,7 +360,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     target.reset();
     setMode('');
     /* anything typed while it was being sent is kept */
-    setDraft((now) => (now.text.trim() === text ? EMPTY : { ...EMPTY, text: now.text }));
+    setDraft((now) => (now.text.trim() === text && now.photo === photo ? EMPTY : { ...EMPTY, text: now.text.trim() === text ? '' : now.text, photo: now.photo === photo ? '' : now.photo }));
     focusText();
   }
 
@@ -492,7 +495,6 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
   /* A real chat does the same things, in the database. What it cannot do yet, it says. */
   if (live)
     Object.assign(run, {
-      photo: choice(() => say('Photos cannot be sent in real communities yet.')),
       reuse: choice((rid) => {
         toEnd.current = true;
         return ask(live.reuse(rid), 'Review posted in this community.');
@@ -745,6 +747,10 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         <div
           className="flex min-h-0 grow [flex-basis:0%] flex-col gap-0.75 overflow-y-auto overscroll-contain bg-pale bg-doodles pt-3.5 pr-12 pb-4.5 pl-14 max-xs:pt-2.5 max-xs:pr-3.5 max-xs:pb-4 max-xs:pl-11"
           ref={log}
+          /* a picture that arrives late must not push the newest message out of sight */
+          onLoadCapture={() => {
+            if (nearEnd) log.current.scrollTop = log.current.scrollHeight;
+          }}
           aria-live="polite"
           {...gestures}
         >
