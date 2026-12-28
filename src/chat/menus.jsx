@@ -140,7 +140,7 @@ export function QuickReactions({ mini, m, onReact }) {
           key={emoji}
           type="button"
           aria-label={'React ' + emoji}
-          aria-pressed={!!m.reacts?.[emoji]}
+          aria-pressed={'reacted' in m ? m.reacted === emoji : !!m.reacts?.[emoji]}
           onClick={() => onReact(m.id, emoji)}
         >
           {emoji}

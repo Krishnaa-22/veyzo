@@ -498,11 +498,11 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         return ask(live.reuse(rid), 'Review posted in this community.');
       }, whileOpen),
       helpful: choice((rid) => ask(live.helpful(rid, !latest().helpful.includes(rid)))),
-      react: choice(() => say('Reactions do not work in real communities yet.')),
+      react: choice((id, emoji) => ask(live.react(id, message(id).reacted === emoji ? '' : emoji)), whileOpen),
       mute: choice(() => ask(live.mute(!muted), muted ? 'Notifications on.' : 'Notifications muted.')),
-      report: choice((id) => {
-        if (id) live.mark(id, { reported: true });
-        say('Report recorded in this prototype only.');
+      report: choice(async (id) => {
+        const sent = await ask(live.report(id), 'Reported. The moderators will look at it.');
+        if (sent && id) live.mark(id, { reported: true });
       }),
       star: choice((id) => {
         const star = !message(id).star;

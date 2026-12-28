@@ -196,7 +196,7 @@ export default function Message({
               <RichText text={textOf(store, m)} term={term} />
               {meta && <Meta>{meta}</Meta>}
             </p>
-            {m.reported && <p className={noteStyle}>Reported: under simulated moderation.</p>}
+            {m.reported && <p className={noteStyle}>{store.people ? 'Reported. The moderators will look at it.' : 'Reported: under simulated moderation.'}</p>}
             {reactions.length > 0 && (
               <div className="absolute -bottom-4.75 left-2 flex group-data-me/msg:right-2 group-data-me/msg:left-auto">
                 {reactions.map(([emoji]) => (
@@ -204,7 +204,7 @@ export default function Message({
                     className="cursor-pointer rounded-full border border-line bg-white px-1.75 py-0.5 font-label text-[14px] leading-[1.3] font-semibold text-jet transition-[background,border-color] aria-pressed:text-white"
                     key={emoji}
                     type="button"
-                    aria-label={`Remove ${emoji} reaction`}
+                    aria-label={'reacted' in m && m.reacted !== emoji ? 'React ' + emoji : `Remove ${emoji} reaction`}
                     onClick={() => onReact(m.id, emoji)}
                   >
                     {emoji}

@@ -17,6 +17,7 @@ const CLOSED = 'This group is closed. You can read it but not send messages.';
 const REASONS = {
   VZ002: 'You already wrote this review. Reuse it from the paperclip.',
   23505: 'This review is already in this community.',
+  VZ003: 'You have sent a lot of reports today. Please try again tomorrow.',
 };
 
 const VIS_NAME = { public: 'Public', link: 'Link-only', invite: 'Invite-only' };
@@ -117,7 +118,7 @@ export function toReview(row, { who, product, shown }) {
 export const myReviews = () => ask(() => supabase.rpc('my_reviews'), FAILED);
 
 /* A row as the chat screen knows it */
-export function toMessage(row, names, me, mark = {}) {
+export function toMessage(row, names, me, mark = {}, reactions = []) {
   const mine = !!row.author_id && row.author_id === me;
   return {
     id: row.id,
@@ -131,6 +132,9 @@ export function toMessage(row, names, me, mark = {}) {
     when: row.seen_text || '',
     edited: !!row.edited_at,
     deleted: !!row.deleted_at,
+    /* reacts: every emoji somebody chose. reacted: yours. */
+    reacts: Object.fromEntries(reactions.map((r) => [r.emoji, true])),
+    reacted: reactions.find((r) => r.user_id === me)?.emoji || '',
     star: !!mark.star,
     reported: !!mark.reported,
   };
@@ -154,6 +158,13 @@ export function merge(rows, more) {
   return [...all.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
 }
 
+/* The same for reactions: one per person and message */
+const mergeReactions = (rows, more) => {
+  const all = new Map(rows.map((r) => [r.message_id + r.user_id, r]));
+  for (const r of more) all.set(r.message_id + r.user_id, r);
+  return [...all.values()];
+};
+
 let channels = 0;
 
 /* The real chat of a group. For a sample group (one without a link) it answers null.
@@ -161,7 +172,7 @@ let channels = 0;
    the saved store with this chat filled in. onNew(message) runs when someone else writes. */
 export function useLiveChat(group, saved, update, latestSaved, onNew) {
   const share = group.share || '';
-  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], reviews: [], mine: [], info: null });
+  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], reviews: [], mine: [], reactions: [], info: null });
   const now = useRef(live);
   const community = useRef(group.community || null);
   const tell = useRef(onNew);
@@ -175,7 +186,8 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
   const refresh = useCallback(async () => {
     const id = community.current;
     if (!id) return;
-    const [messages, people, reviews, mine, { info, problem }] = await Promise.all([
+    const before = new Set(now.current.rows.map((r) => r.id));
+    const [messages, people, reviews, mine, reactions, { info, problem }] = await Promise.all([
       ask(
         () =>
           supabase
@@ -189,16 +201,25 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       ask(() => supabase.rpc('community_people', { community: id }), FAILED),
       ask(() => supabase.rpc('community_reviews', { community: id }), FAILED),
       myReviews(),
+      ask(
+        () => supabase.from('message_reactions').select('*').eq('community_id', id).not('emoji', 'is', null),
+        FAILED,
+      ),
       infoOf(id),
     ]);
-    const failed = messages.problem || people.problem || reviews.problem || mine.problem || problem || (info ? '' : FAILED);
+    const failed = messages.problem || people.problem || reviews.problem || mine.problem || reactions.problem || problem || (info ? '' : FAILED);
     if (community.current !== id) return;
     /* a chat that is already on screen stays there when one refresh fails */
     if (failed) return change((l) => (l.state === 'ready' ? {} : { state: 'failed', problem: failed }));
     change((l) => ({
       state: 'ready',
       problem: '',
-      rows: merge(l.rows, messages.data),
+      /* what the database no longer gives was hidden by a moderator; what arrived meanwhile stays */
+      rows: merge(
+        l.rows.filter((r) => !before.has(r.id)),
+        messages.data,
+      ),
+      reactions: reactions.data,
       people: people.data,
       reviews: reviews.data,
       mine: mine.data,
@@ -236,6 +257,18 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             if (isNew && row.author_id !== currentUserId()) tell.current?.(row);
           },
         )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'message_reactions',
+            filter: 'community_id=eq.' + community.current,
+          },
+          ({ new: row }) => {
+            if (here && row?.message_id) change((l) => ({ reactions: mergeReactions(l.reactions, [row]) }));
+          },
+        )
         .subscribe((status) => {
           joined = status === 'SUBSCRIBED';
           /* also after the connection came back: catch up on what was missed */
@@ -268,6 +301,9 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       const names = namesOf(l.people, me);
       const marks = store.marks?.[group.id] || {};
       const shown = new Set(l.reviews.map((r) => r.id));
+      const reactions = Map.groupBy
+        ? Map.groupBy(l.reactions, (r) => r.message_id)
+        : l.reactions.reduce((all, r) => all.set(r.message_id, [...(all.get(r.message_id) || []), r]), new Map());
       const known = new Set([...shown, ...l.mine.map((r) => r.id)]);
       return {
         ...store,
@@ -275,7 +311,15 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
           ...store.chat,
           [group.id]: l.rows
             .filter((r) => !marks[r.id]?.hidden && (!r.experience_id || known.has(r.experience_id)))
-            .map((r) => toMessage(r, names, me, marks[r.id])),
+            .map((r) =>
+              toMessage(
+                r,
+                names,
+                me,
+                marks[r.id],
+                (reactions.get(r.id) || []).filter((x) => x.emoji),
+              ),
+            ),
         },
         ends: { ...store.ends, [group.id]: l.info ? endOf(l.info) : group.end },
         muted: { ...store.muted, [group.id]: !!l.info?.muted },
@@ -373,6 +417,29 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       const { data, problem } = await ask(() => supabase.rpc('set_helpful', { review: rid, helpful: on }), NOT_CHANGED);
       await refresh();
       return problem || (data ? '' : NOT_CHANGED);
+    },
+    /* emoji: '' takes your reaction back */
+    async react(id, emoji) {
+      const me = currentUserId();
+      const { data, problem } = await ask(
+        () => supabase.rpc('set_reaction', { message: id, new_emoji: emoji || null }),
+        NOT_CHANGED,
+      );
+      if (problem) return problem;
+      if (!data) return refused('42501', '');
+      change((l) => ({
+        reactions: mergeReactions(l.reactions, [{ message_id: id, user_id: me, emoji: emoji || null }]),
+      }));
+      return '';
+    },
+    /* without a message: the whole community */
+    async report(id) {
+      const { data, problem, code } = await ask(
+        () => supabase.rpc('send_report', { community: community.current, message: id || null }),
+        'Your report was not sent. Check your connection and try again.',
+      );
+      if (problem) return REASONS[code] || problem;
+      return data ? '' : id ? 'This message is no longer here.' : 'You cannot report your own community.';
     },
     async edit(id, text) {
       const wrong = problemWith({ text });
