@@ -5,9 +5,8 @@ import Select from '../components/Select';
 import Topbar from '../components/Topbar';
 import Chat from '../chat/Chat';
 import { Avatar } from '../components/Avatar';
-import { getPrefs, getProfile } from '../lib/account';
-import { GROUPS, INVITES, LATER, inviteState, isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
-import { SAMPLE_AVATARS } from '../lib/sampleAvatars';
+import { getProfile } from '../lib/account';
+import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { openRealGroup, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
 import { budgetOf } from '../lib/format';
@@ -19,8 +18,8 @@ const nameStyle =
   'whitespace-normal text-balance my-0 text-jet font-display text-[27px] font-semibold leading-[1.05] tracking-normal xl:text-[clamp(40px,4.2vw,72px)] xl:leading-[0.95]';
 const cardStyle =
   'grid content-start p-[clamp(18px,4vw,30px)] min-w-0 gap-4.5 grow grid-rows-[auto_auto_auto_1fr] rounded-[32px] bg-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] animate-[0.25s_ease_1_both_in] [flex-basis:290px] xl:p-[clamp(28px,3vw,48px)] motion-reduce:animate-none';
-/* Addresses: /review, /review/inv, /review/g/<community>, /review/g/<community>/LINEN for a shared link,
-   /review/g/r<link> for the real community of a request */
+/* Addresses: /review, /review/inv, /review/g/own<number> for your own request,
+   /review/g/r<link> for the community of any request */
 export default function Review() {
   usePage(
     'review',
@@ -31,9 +30,7 @@ export default function Review() {
   const { search } = useLocation();
   const navigate = useNavigate();
   const [store, update, latest] = useStore();
-  const [refreshed, setRefreshed] = useState(false);
   const [version, recheck] = useReducer((n) => n + 1, 0);
-  const groups = refreshed ? [...GROUPS, LATER] : GROUPS;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -48,14 +45,6 @@ export default function Review() {
       window.removeEventListener('pageshow', recheck);
     };
   }, []);
-
-  /* opening the shared link of a link-only community */
-  useEffect(() => {
-    if (key === 'LINEN')
-      update((s) => {
-        s.code = true;
-      });
-  }, [key, update]);
 
   /* a real community has to be asked for first: { id, group, problem } */
   const share = view === 'g' ? shareOf(id) : '';
@@ -74,25 +63,17 @@ export default function Review() {
   const group = useMemo(() => {
     if (view !== 'g') return null;
     if (share) return opened?.group || null;
-    if (!own) return groups.find((g) => g.id === id);
+    if (!own) return null;
     const mine = ownGroup(id);
     return mine && { ...mine, home: mine.home || key === 'q' };
-  }, [view, id, key, own, refreshed, version, share, opened]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const allowed =
-    group &&
-    (own ||
-      share ||
-      group.vis === 'Public' ||
-      store.inv[id] === 'Accepted' ||
-      (group.vis === 'Link-only' && (store.code || key === 'LINEN')));
+  }, [view, id, key, own, version, share, opened]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const leave = useCallback(() => {
     if (own || group.own) navigate((group.home ? '/gateway' : '/discovery') + search);
-    else navigate((group.vis === 'Public' || share ? '/review/temp' : '/review/inv') + search);
-  }, [own, share, group, navigate, search]);
+    else navigate('/review/temp' + search);
+  }, [own, group, navigate, search]);
 
-  if (allowed)
+  if (group)
     return (
       <>
         <Topbar inChat />
@@ -101,7 +82,6 @@ export default function Review() {
     );
 
   const tab = view === 'g' || view === 'inv' ? view : 'temp';
-  const pending = getPrefs().invites ? INVITES.filter((i) => inviteState(store, i) === 'Pending').length : 0;
 
   return (
     <>
@@ -117,18 +97,18 @@ export default function Review() {
           Share your experience
         </h1>
         <p className="shrink-0 text-[12px] text-mist">
-          Requests from “A Veyzo member” are real. The other communities, people and reviews are samples.
+          Open requests from other Veyzo members. Pick one you know something about.
         </p>
         <nav className="my-4.5 flex shrink-0 flex-wrap items-center gap-2">
           <Tab to={'/review/temp' + search} on={tab !== 'inv'}>
             Community
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
-            Invitations{pending ? ' (' + pending + ')' : ''}
+            Invitations
           </Tab>
         </nav>
-        {tab === 'temp' && <PublicGroups groups={groups} onRefresh={() => setRefreshed(true)} />}
-        {tab === 'inv' && <Invitations store={store} update={update} />}
+        {tab === 'temp' && <PublicGroups />}
+        {tab === 'inv' && <Invitations />}
         {tab === 'g' &&
           (share && !opened ? (
             <p className="mt-20 text-center text-[15px] text-white" role="status">
@@ -144,9 +124,9 @@ export default function Review() {
             />
           ) : (
             <Unavailable
-              text="This community needs an accepted invitation or its shared link."
-              to={'/review/inv' + search}
-              label="View invitations"
+              text="This community is closed, invite-only or no longer there."
+              to={'/review/temp' + search}
+              label="See other requests"
             />
           ))}
       </main>
@@ -163,20 +143,6 @@ function Tab({ on, ...props }) {
     />
   );
 }
-
-/* Cherry when offer is set */
-function Tag({ offer, children }) {
-  return (
-    <span
-      className="justify-self-start rounded-full bg-pale px-2.25 py-1 text-[11px] font-semibold text-jet data-offer:bg-[#fbe9ec] data-offer:text-cherry-deep"
-      data-offer={offer ? '' : undefined}
-    >
-      {children}
-    </span>
-  );
-}
-
-const samplePic = (person) => SAMPLE_AVATARS.find((a) => a.name === person.icon)?.src;
 
 /* Who made the request or sent the invitation: profile picture and name */
 function Person({ name, pic }) {
@@ -208,14 +174,13 @@ function Unavailable({ text, to, label }) {
 
 const CATEGORIES = ['All', 'Phone', 'Laptop', 'Audio', 'Clothing'];
 
-function PublicGroups({ groups, onRefresh }) {
+function PublicGroups() {
   const [text, setText] = useState('');
   const [cat, setCat] = useState('All');
   const { search } = useLocation();
   const mine = ownPublicRequest();
   const me = getProfile();
   const match = (name, c) => name.toLowerCase().includes(text.toLowerCase()) && (cat === 'All' || c === cat);
-  const list = groups.filter((g) => g.vis === 'Public' && match(g.product, g.cat));
   /* real requests from other members */
   const [real, setReal] = useState([]);
   const load = useCallback(async () => {
@@ -245,10 +210,7 @@ function PublicGroups({ groups, onRefresh }) {
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
         <RefreshButton
           label="Refresh requests"
-          onRefresh={() => {
-            onRefresh();
-            load();
-          }}
+          onRefresh={load}
         />
       </div>
       <div className="flex shrink-0 grow grid-cols-[repeat(auto-fill,minmax(260px,1fr))] flex-wrap gap-3">
@@ -284,26 +246,9 @@ function PublicGroups({ groups, onRefresh }) {
             </Link>
           </section>
         ))}
-        {list.map((g) => (
-          <section key={g.id} className={cardStyle}>
-            <Person name={g.by.name} pic={samplePic(g.by)} />
-            <h3 className={nameStyle}>{g.product}</h3>
-            <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[18px]">
-              {g.budget}
-              <br />
-              {g.needs}
-            </p>
-            <Link
-              className="mt-auto cursor-pointer self-end justify-self-start rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
-              to={`/review/g/${g.id}${search}`}
-            >
-              Join community
-            </Link>
-          </section>
-        ))}
-        {!list.length && !others.length && !showMine && (
+        {!others.length && !showMine && (
           <p className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
-            No public requests match your search.
+            {text || cat !== 'All' ? 'No public requests match your search.' : 'No open requests right now. Check again later.'}
           </p>
         )}
       </div>
@@ -311,76 +256,9 @@ function PublicGroups({ groups, onRefresh }) {
   );
 }
 
-function Invitations({ store, update }) {
-  const { search } = useLocation();
-  const answer = (id, state) =>
-    update((s) => {
-      if (state) s.inv[id] = state;
-      else delete s.inv[id];
-    });
-
-  return (
-    <div className="flex shrink-0 grow grid-cols-[repeat(auto-fill,minmax(260px,1fr))] flex-wrap gap-3">
-      {INVITES.map((invite) => {
-        const g = GROUPS.find((x) => x.id === invite.id);
-        const state = inviteState(store, invite);
-        return (
-          <section key={invite.id} className={`${cardStyle} grid-rows-[repeat(5,auto)_1fr]!`}>
-            <Person name={g.by.name} pic={samplePic(g.by)} />
-            <Tag offer={state !== 'Accepted'}>{state}</Tag>
-            <h3 className="my-0 font-display text-[27px] leading-[1.05] font-semibold tracking-normal text-balance whitespace-normal text-jet xl:text-[clamp(32px,3vw,48px)]">
-              {g.product}
-            </h3>
-            <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[18px]">
-              {g.variant}
-              <br />
-              {g.budget}
-              <br />
-              {g.needs}
-            </p>
-            <details>
-              <summary>Inspect message</summary>
-              <p className="my-0 max-w-[75ch]">{g.msg}</p>
-            </details>
-            <div className="flex flex-wrap items-center gap-2 self-end">
-              {state === 'Pending' && (
-                <>
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
-                    onClick={() => answer(g.id, 'Accepted')}
-                  >
-                    Accept
-                  </button>
-                  <PlainButton onClick={() => answer(g.id, 'Declined')}>Decline</PlainButton>
-                </>
-              )}
-              {state === 'Accepted' && (
-                <Link
-                  className="mt-auto cursor-pointer justify-self-start rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet no-underline transition-[background,border-color] hover:border-jet data-on:bg-cherry data-on:text-white"
-                  to={`/review/g/${g.id}${search}`}
-                >
-                  Contribute
-                </Link>
-              )}
-              {(state === 'Expired' || state === 'Declined') && (
-                <span className="text-[12px] text-muted">
-                  {state === 'Expired' ? 'This invitation has closed.' : 'You declined.'}
-                </span>
-              )}
-              {state === 'Declined' && <PlainButton onClick={() => answer(g.id, null)}>Undo</PlainButton>}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-const PlainButton = (props) => (
-  <button
-    className="cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white"
-    type="button"
-    {...props}
-  />
+/* Invitations are not built yet: nobody can send one */
+const Invitations = () => (
+  <p className="my-0 grid min-w-0 grow content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
+    No invitations yet.
+  </p>
 );

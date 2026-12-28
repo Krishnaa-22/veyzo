@@ -1,6 +1,6 @@
 /* Rules of the community chat: who wrote what, when, and what it adds up to. No screens in here. */
 import { getPrefs } from './account';
-import { PEOPLE, SAMPLE_REVIEWS, rankFor, totalXp } from './communities';
+import { rankFor, totalXp } from './communities';
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '🤔', '🙏'];
 export const EMOJI =
@@ -10,7 +10,7 @@ export const EMOJI =
 
 /* A message is either plain text, or points to a review with rid */
 export const findReview = (store, rid) =>
-  store.reviews.find((r) => r.id === rid) || store.others?.find((r) => r.id === rid) || SAMPLE_REVIEWS.find((r) => r.id === rid);
+  store.reviews.find((r) => r.id === rid) || store.others?.find((r) => r.id === rid);
 export const isOwnerReview = (review) => !!review && review.type === 'First-hand review';
 
 export const authorOf = (store, m) => m.who || (m.rid && findReview(store, m.rid)?.who) || 'You';
@@ -21,8 +21,7 @@ export const briefOf = (store, m) =>
 
 export const rankOf = (store, name) => {
   if (name === 'You') return rankFor(totalXp(store));
-  /* a real community never uses the sample people */
-  return (store.people ? store.ranks?.[name] : PEOPLE[name]?.[1]) || 'Newcomer';
+  return store.ranks?.[name] || 'Newcomer';
 };
 
 export const isClosed = (store, group) => Date.now() >= store.ends[group.id];
@@ -40,7 +39,7 @@ export const clockOf = (m) =>
 
 export function dayOf(m) {
   const at = sentAt(m);
-  if (!at) return m.t === 'Earlier' ? 'Earlier' : 'Sample messages';
+  if (!at) return 'Earlier';
   const day = new Date(at);
   const today = new Date();
   day.setHours(0, 0, 0, 0);
@@ -58,19 +57,19 @@ export function membersOf(store, group) {
     .filter((m) => m.kind !== 'System')
     .map((m) => authorOf(store, m))
     .filter((name) => name !== 'You');
-  return [...new Set([...(group.own ? [] : ['Seeker (sample)']), ...writers, 'You'])];
+  return [...new Set([...writers, 'You'])];
 }
 
 /* Each person keeps one color for their name and picture */
 const TONES = ['#C8102E', '#44474D', '#8E3B4A', '#686B72'];
 export const toneOf = (members, name) => TONES[name === 'You' ? 3 : Math.max(0, members.indexOf(name)) % 3];
 
-/* The sample verdict: a simple rule over the owner reviews in this chat. No AI runs. */
+/* The verdict: a simple rule over the owner reviews in this chat. No AI runs. */
 export function summarize(store, group) {
   const evidence = store.chat[group.id]
     .filter((m) => m.rid && !m.reported)
     .map((m) => findReview(store, m.rid))
-    .filter((r) => r && (r.who && !r.real ? r.xp > 0 : r.why.startsWith('Eligible')));
+    .filter((r) => r && r.why?.startsWith('Eligible'));
   const rated = evidence.filter((r) => r.rating);
   const average = rated.reduce((sum, r) => sum + +r.rating, 0) / rated.length;
   let verdict = 'CONSIDER';

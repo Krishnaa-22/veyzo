@@ -6,6 +6,7 @@ import Topbar from '../components/Topbar';
 import { DAY, budgetOf, daysOf, inr } from '../lib/format';
 import { copyText } from '../lib/clipboard';
 import { createQuery, recordQuery, tabRequest } from '../lib/queries';
+import { verdictOf } from '../lib/liveChat';
 import { shareLink } from '../lib/requests';
 import { read, remove, write } from '../lib/storage';
 import { usePage } from '../lib/usePage';
@@ -26,7 +27,7 @@ const PRODUCTS = {
   'Cotton linen shirt': 'Clothing',
 };
 const NAMES = Object.keys(PRODUCTS);
-const PHOTO_MATCH = 'Simulated match based on the file name. Please confirm.';
+const PHOTO_MATCH = 'Matched by the file name only. Please confirm.';
 const PHOTO_NO_MATCH = 'We could not identify this image. Type the product name above.';
 
 const PRIORITIES = {
@@ -300,7 +301,7 @@ function ProductStep({ s, shown, type, set, act, change, img, photo, setPhoto })
       NAMES.find((p) => link.includes(p.split(' ').pop() === '5G' ? 'a56' : p.split(' ')[0].toLowerCase()));
     act(
       match
-        ? withProduct(s, match, 'Simulated match from your link.')
+        ? withProduct(s, match, 'Matched by the words in your link. Please confirm.')
         : { found: 'We could not identify that link. Type the product name above.' },
     );
   }
@@ -676,8 +677,16 @@ function Community({ s, img, search, onRestart }) {
   const stop = Math.min(end, ends['own' + s.created] || end);
   const closed = s.closed || Date.now() >= stop;
   const left = Math.max(0, stop - Date.now());
-  const sample = s.name === 'Samsung Galaxy A56 5G';
-  const owners = (sample ? 1 : 0) + s.posts.filter((p) => p.type === 'First-hand review').length;
+  /* what the reviews in the community add up to so far */
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    if (!s.share) return;
+    let here = true;
+    verdictOf(s.share).then((answer) => here && setResult(answer));
+    return () => {
+      here = false;
+    };
+  }, [s.share]);
 
   async function copy() {
     if (!s.share) return setShare('This older request is saved only in this browser, so it has no link to share.');
@@ -744,24 +753,16 @@ function Community({ s, img, search, onRestart }) {
         </p>
       </section>
       <section className="mt-3 grid shrink-0 grow content-start gap-4.5 rounded-[32px] bg-jet p-[clamp(18px,4vw,30px)] text-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] xl:mt-0 xl:gap-6 xl:p-[clamp(28px,3vw,48px)] xl:text-[18px] xl:leading-[1.6]">
-        <p className="my-0 max-w-[75ch] text-[12px] text-mist">Sample assessment, not real AI analysis</p>
+        <p className="my-0 max-w-[75ch] text-[12px] text-mist">Summary from a simple rule. No AI has run.</p>
         <h2 className="my-0 font-display text-[clamp(42px,7vw,68px)] leading-[0.96] font-semibold tracking-normal text-balance whitespace-normal text-white uppercase xl:text-[clamp(44px,5vw,88px)] xl:leading-[0.94]">
-          {owners > 1 && sample ? 'CONSIDER' : 'INSUFFICIENT EVIDENCE'}
+          {result?.verdict || 'INSUFFICIENT EVIDENCE'}
         </h2>
         {closed && <b>Final summary</b>}
-        {sample ? (
-          <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[clamp(18px,1.6vw,26px)]">
-            <b>For:</b> one owner reports full-day battery and good daylight photos.
-            <br />
-            <b>Against:</b> the same owner reports some blurry low-light photos.
-            <br />
-            <b>Your priorities:</b> only camera and battery are covered by the sample review.
-          </p>
-        ) : (
-          <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[clamp(18px,1.6vw,26px)]">
-            No sample evidence exists for this product.
-          </p>
-        )}
+        <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[clamp(18px,1.6vw,26px)]">
+          {result?.count
+            ? `${result.count} owner ${result.count === 1 ? 'review counts' : 'reviews count'} so far. Open the community to read ${result.count === 1 ? 'it' : 'them'}.`
+            : 'No owner reviews count yet. Share the link to bring in people who own it.'}
+        </p>
       </section>
     </main>
   );

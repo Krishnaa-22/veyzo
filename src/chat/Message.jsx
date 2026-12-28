@@ -196,7 +196,7 @@ export default function Message({
               <RichText text={textOf(store, m)} term={term} />
               {meta && <Meta>{meta}</Meta>}
             </p>
-            {m.reported && <p className={noteStyle}>{store.people ? 'Reported. The moderators will look at it.' : 'Reported: under simulated moderation.'}</p>}
+            {m.reported && <p className={noteStyle}>Reported. The moderators will look at it.</p>}
             {reactions.length > 0 && (
               <div className="absolute -bottom-4.75 left-2 flex group-data-me/msg:right-2 group-data-me/msg:left-auto">
                 {reactions.map(([emoji]) => (

@@ -1,7 +1,8 @@
 /* Real community chats: the only file that talks to the community and message tables.
-   It hands the chat screen its messages in the shape that screen already uses. Sample chats do not come here. */
+   It hands the chat screen its messages in the shape that screen already uses. Older requests, which are only in this browser, do not come here. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentUserId } from '../auth/auth';
+import { summarize } from './chat';
 import { eligibility, rankFor } from './communities';
 import { budgetOf } from './format';
 import { closeQuery, findQuery } from './queries';
@@ -120,6 +121,16 @@ export function toReview(row, { who, product, shown }) {
   return { ...review, why: eligibility(review) };
 }
 
+/* The verdict on one of your requests so far: { verdict, count }, or null when it could not be loaded */
+export async function verdictOf(share) {
+  const { community } = await join(share);
+  if (!community) return null;
+  const { data } = await ask(() => supabase.rpc('community_reviews', { community }), FAILED);
+  if (!data) return null;
+  const others = data.map((row) => toReview(row, { who: 'A member' }));
+  return summarize({ reviews: [], others, chat: { here: others.map((r) => ({ rid: r.id })) } }, { id: 'here' });
+}
+
 /* Your own reviews, for the numbers in your account. Returns { data, problem }. */
 export const myReviews = () => ask(() => supabase.rpc('my_reviews'), FAILED);
 
@@ -175,7 +186,7 @@ const mergeReactions = (rows, more) => {
 
 let channels = 0;
 
-/* The real chat of a group. For a sample group (one without a link) it answers null.
+/* The real chat of a group. For an older one without a link it answers null.
    Otherwise { state, problem, store, latest, send, edit, remove, mute, close, mark }: store and latest() are
    the saved store with this chat filled in. onNew(message) runs when someone else writes. */
 export function useLiveChat(group, saved, update, latestSaved, onNew) {

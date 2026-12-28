@@ -1,6 +1,6 @@
 /* Community chat, laid out like a group chat.
    Every option opens as a dropdown next to what was pressed; nothing opens in a separate window.
-   Chats of real requests live in the database (see lib/liveChat.js); sample chats are stored in this browser only. */
+   Chats of real requests live in the database (see lib/liveChat.js); chats of older requests are in this browser only. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayName } from '../lib/account';
 import { findReview, isClosed, membersOf, textOf, timeLeft, wantsReplyAlerts } from '../lib/chat';
@@ -29,9 +29,9 @@ import {
 } from './menus';
 import { useGestures } from './useGestures';
 
-/* A request that is in the database has a link, and a real chat. The others are samples. */
+/* A request that is in the database has a link, and a real chat. Older ones are only in this browser. */
 export default function Chat(props) {
-  return props.group.share ? <RealChat {...props} /> : <SampleChat {...props} />;
+  return props.group.share ? <RealChat {...props} /> : <LocalChat {...props} />;
 }
 
 function RealChat({ store, update, latest, group, onBack }) {
@@ -57,7 +57,7 @@ function RealChat({ store, update, latest, group, onBack }) {
 }
 
 /* The first visit creates the chat, then the room opens */
-function SampleChat({ store, update, group, ...rest }) {
+function LocalChat({ store, update, group, ...rest }) {
   const ready = !!store.chat?.[group.id] && !!store.ends?.[group.id];
   useLayoutEffect(() => {
     if (!ready) update((s) => openCommunity(s, group));
@@ -303,7 +303,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         };
         review.why = eligibility(review);
         Object.assign(m, { rid: review.id, price: d.price, when: d.when });
-        say('Passed the simulated check. AI evidence: ' + review.why + '.');
+        say('Review saved in this browser only.');
       } else
         Object.assign(m, {
           kind: mode ? 'Product suggestion' : reply ? 'Reply' : 'Question',
@@ -374,9 +374,8 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     askDelete: () => openMenu('askDelete'),
     reviewDetails: () => openMenu('review'),
     async share() {
-      const link = group.share
-        ? shareLink(group.share)
-        : window.location.href.split('#')[0] + '#/review/g/' + group.id + (group.vis === 'Link-only' ? '/LINEN' : '');
+      if (!group.share) return say('This older request is saved only in this browser, so it has no link to share.');
+      const link = shareLink(group.share);
       const text = `Help me decide on the ${group.product}: ${link}`;
       const copied = await copyText(text);
       if (here.current) setMenu((open) => open && { ...open, name: 'share', text, copied });
@@ -409,7 +408,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         save((list) => {
           list.find((m) => m.id === id).reported = true;
         });
-      say('Report recorded in this prototype only.');
+      say('This older chat is only in this browser, so there is nobody to report to.');
     }),
     star: choice((id) => {
       const star = !message(id).star;
@@ -436,29 +435,6 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         }),
       whileOpen,
     ),
-    vote: choice(
-      (rid) =>
-        save((_, s) => {
-          const r = findReview(s, rid);
-          r.xp = Math.min(30, r.xp + 5);
-        }),
-      whileOpen,
-    ),
-    simulateReply: choice(() => {
-      const last = messages.filter((m) => !m.who && !m.deleted && m.kind !== 'System').at(-1);
-      save(
-        (list) =>
-          list.push({
-            ...stamp(),
-            who: 'Meera S.',
-            kind: 'Reply',
-            text: 'Following this too. (Simulated reply)',
-            reply: last?.id,
-          }),
-        true,
-      );
-      if (wantsReplyAlerts(store, group)) say('New reply (simulated notification).');
-    }, whileOpen),
     reuse: choice(
       (rid) =>
         save((list, s) => {
@@ -475,7 +451,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         list.push({
           ...stamp(),
           kind: 'System',
-          text: group.own ? 'Community closed.' : 'Community closed (simulated).',
+          text: 'Community closed.',
         });
       }, true);
     }, whileOpen),
@@ -736,7 +712,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
             "{group.msg}"
           </b>
           <small className="block overflow-hidden text-[12px] text-ellipsis whitespace-nowrap text-muted">
-            {group.variant} · {group.budget} · {group.needs} · by {group.own ? 'you' : live ? 'a Veyzo member' : 'sample seeker'} · closes{' '}
+            {group.variant} · {group.budget} · {group.needs} · by {group.own ? 'you' : 'a Veyzo member'} · closes{' '}
             {new Date(store.ends[group.id]).toLocaleDateString('en-IN')}
           </small>
         </span>

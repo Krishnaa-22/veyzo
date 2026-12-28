@@ -86,7 +86,7 @@ export default function AccountMenu() {
         </nav>
       )}
       <Confirm ref={dialog} title="Log out of Veyzo?" yes="Log out" onYes={logOut}>
-        Your profile, requests and their chats stay saved in your account. Sample chats are kept in this browser only.
+        Your profile, requests and their chats stay saved in your account.
       </Confirm>
     </div>
   );

@@ -40,7 +40,7 @@ src/lib/queries.js           My Queries: the copy of your requests in this brows
 src/lib/liveChat.js          the chat of real requests (all database calls for it)
 src/lib/account.js           profile, photo and preferences
 src/lib/storage.js           small helpers for saving in the browser
-src/lib/communities.js       sample communities and review rules
+src/lib/communities.js       your own requests as communities, and review rules
 src/pages                    one file for each page; SharedRequest is what a shared link opens
 src/chat                     the community chat
 src/components               pieces used on several pages
@@ -50,8 +50,10 @@ WHAT IS REAL AND WHAT IS NOT
 ----------------------------
 Saved in Supabase:       accounts, profile, photo, preferences, requests, share links, chats of real requests
                          with their photos, reviews, reactions, reports, helpful votes and XP
-Only in this browser:    sample chats and what you write there, invitations, stars
-Samples:                 the sample communities, people and reviews; the "AI Summary" is a simple rule
+Only in this browser:    stars, and chats of requests made before there was a database
+Not built yet:           invitations
+Examples on the landing page: one conversation and four verdicts, labelled as examples.
+The "AI Summary" is a simple rule; no AI runs.
 
 MODERATING
 ----------
@@ -66,4 +68,3 @@ Files that no message uses any more:   select * from private.leftover_photos;   
 BEFORE GOING PUBLIC
 -------------------
 - The Brigends Expanded headline font is a personal-use demo. Buy its license first.
-- The ten landing page reviews are invented. Replace them with real ones.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { LandingMark } from '../components/LandingIcon';
-import { QUESTIONS, REVIEW_ROWS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
+import { QUESTIONS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -20,7 +20,7 @@ export default function Welcome() {
         <Verdicts />
         <TwoWays />
         <Rules />
-        <Reviews />
+        <Xp />
         <Questions />
       </main>
       <Closing />
@@ -522,65 +522,9 @@ function Rules() {
   );
 }
 
-function ReviewCard({ review: [stars, text, name, use], copy }) {
+function Xp() {
   return (
-    <li
-      className="mr-5 flex w-[min(380px,80vw)] flex-col rounded-[28px] bg-pale p-6.5 motion-reduce:aria-hidden:hidden"
-      aria-hidden={copy || undefined}
-    >
-      <div className="mb-3 flex gap-0.75 text-[20px] text-smoke" role="img" aria-label={stars + ' out of 5'}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Icon
-            key={n}
-            className="size-[1em] fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round] data-full:fill-current data-full:text-cherry"
-            name="star"
-            data-full={n <= stars ? '' : undefined}
-          />
-        ))}
-      </div>
-      <p className="my-0 font-hand text-[21px] leading-[1.3] font-normal">{text}</p>
-      <div className="mt-auto flex items-center gap-3 pt-5 text-[14px] leading-[1.4] text-muted">
-        <span
-          className="grid size-11.5 shrink-0 items-center justify-items-center rounded-full bg-jet pt-0.75 font-display text-[23px] leading-[1] font-semibold text-white group-data-back/row:bg-cherry"
-          aria-hidden="true"
-        >
-          {name[0]}
-        </span>
-        <div>
-          <b className="block text-[15px] text-jet">{name}</b>
-          {use}
-          <br />
-          Sample review
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/* Two rows that slide in opposite directions. Each holds its cards four times, so the loop has no seam. */
-function Reviews() {
-  return (
-    <section className="scroll-mt-16 py-[clamp(72px,9vw,136px)] pt-0" id="reviews">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
-        <h2 className={headlineStyle}>Straight from owners</h2>
-        <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
-          What it's like after the first week, from people who live with it. These are samples until real reviews come
-          in.
-        </p>
-      </div>
-      <div className="group/rows mt-[clamp(36px,5vw,60px)] grid gap-5 overflow-hidden motion-reduce:overflow-x-auto">
-        {REVIEW_ROWS.map((row, r) => (
-          <ul
-            key={r}
-            className="group/row my-0 flex w-[max-content] animate-[95s_linear_infinite_none_slide] list-none pl-0 group-hover/rows:[animation-play-state:paused] data-back:[animation-direction:reverse] data-back:[animation-duration:110s]"
-            data-back={r === 1 ? '' : undefined}
-          >
-            {[0, 1, 2, 3].map((copy) =>
-              row.map((review) => <ReviewCard key={copy + review[2]} review={review} copy={copy > 0} />),
-            )}
-          </ul>
-        ))}
-      </div>
+    <section className="scroll-mt-16 py-[clamp(72px,9vw,136px)] pt-0" id="xp">
       <div className="mx-auto w-[min(1240px,100%_-_40px)]">
         <div className="mt-[clamp(44px,6vw,80px)] grid grid-cols-[auto_minmax(0px,1fr)] items-center gap-[clamp(28px,5vw,80px)] border-t border-t-line pt-[clamp(32px,4vw,56px)] max-lg:grid-cols-1">
           <strong className="font-display text-[clamp(92px,13.6vw,188px)] leading-[0.96] font-semibold">30 XP</strong>

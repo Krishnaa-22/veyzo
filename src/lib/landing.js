@@ -1,8 +1,8 @@
-/* Wording and samples for the landing page. The ten reviews are invented samples: replace them with real ones before launch. */
+/* Wording for the landing page. The verdicts are examples, and the page says so. */
 export const SECTIONS = [
   ['how', 'How it works'],
   ['verdicts', 'Verdicts'],
-  ['reviews', 'Reviews'],
+  ['xp', 'XP'],
   ['questions', 'Questions'],
 ];
 
@@ -45,64 +45,6 @@ export const RULES = [
     'lock',
     'Reviews kept private',
     'A review stays inside its group unless the person who wrote it agrees to publish it.',
-  ],
-];
-
-/* stars, words, name, product and how long it was used */
-export const REVIEW_ROWS = [
-  [
-    [
-      4,
-      'Daylight photos are lovely. At night I have to hold it very still or they blur.',
-      'Asha R.',
-      'Phone, used for 4 months',
-    ],
-    [
-      5,
-      'I charge it once a day, even with maps and music running on my commute.',
-      'Imran S.',
-      'Phone, used for 8 months',
-    ],
-    [
-      2,
-      'Fast at first. After a year it gets warm in long video calls and slows down.',
-      'Divya N.',
-      'Phone, used for 14 months',
-    ],
-    [
-      4,
-      'Light enough for college, and the keyboard is comfortable for long notes.',
-      'Rahul P.',
-      'Laptop, used for 6 months',
-    ],
-    [3, 'Good screen, weak speakers. I use earphones for everything.', 'Meena K.', 'Phone, used for 3 months'],
-  ],
-  [
-    [5, 'My parents picked it up in a day. Big text, loud ringer, no fuss.', 'Karthik M.', 'Phone, used for 5 months'],
-    [
-      3,
-      'The camera is great, but the storage filled up fast. Get the bigger one.',
-      'Fathima B.',
-      'Phone, used for 10 months',
-    ],
-    [
-      4,
-      'Survived two drops with only a basic case. The back does scratch easily.',
-      'Joel T.',
-      'Phone, used for 1 year',
-    ],
-    [
-      2,
-      'The battery is fine for classes, but the fan is loud in a quiet library.',
-      'Nisha V.',
-      'Laptop, used for 7 months',
-    ],
-    [
-      4,
-      'Smooth for the games I play. It gets warm after an hour, never too hot.',
-      'Arjun D.',
-      'Phone, used for 2 months',
-    ],
   ],
 ];
 

@@ -75,7 +75,7 @@ export function RequestText({ bubble, store, group }) {
       Priorities: {group.needs}
       <br />"{group.msg}"
       <br />
-      Creator: {group.own ? 'you' : group.share ? 'a Veyzo member' : 'sample seeker'} · {group.vis}
+      Creator: {group.own ? 'you' : 'a Veyzo member'} · {group.vis}
       <br />
       Closes: {new Date(store.ends[group.id]).toLocaleString('en-IN')}
     </p>
@@ -105,7 +105,7 @@ export function Summary({ bubble, store, group }) {
       <p
         className={`text-[12px] text-muted ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3'}`}
       >
-        Sample summary from a simple rule. No AI has run.
+        Summary from a simple rule. No AI has run.
       </p>
       <h2
         className={`font-display font-semibold tracking-normal text-balance whitespace-normal text-jet uppercase ${bubble ? 'my-0' : 'mt-0 mb-2 text-[28px] leading-[1]'}`}
@@ -186,16 +186,11 @@ export function GroupMenu({ store, group, closed, run }) {
       <Item icon="flag" onClick={() => run.report()}>
         Report group
       </Item>
-      {!closed && (group.own || !group.share) && (
+      {!closed && group.own && (
         <>
-          {group.own ? <Separator>Your community</Separator> : <Separator>For testing</Separator>}
-          {!group.share && (
-            <Item icon="reply" onClick={run.simulateReply}>
-              {group.own ? 'Simulate a reply (testing)' : 'Simulate a reply'}
-            </Item>
-          )}
+          <Separator>Your community</Separator>
           <Item icon="clock" onClick={run.askEnd}>
-            {group.own ? 'Close community' : 'Preview closure'}
+            Close community
           </Item>
         </>
       )}
@@ -244,11 +239,6 @@ export function MessageMenu({ store, m, closed, run }) {
           <Item icon="edit" onClick={() => run.edit(m.id)}>
             Edit
           </Item>
-          {owner && !store.people && (
-            <Item icon="spark" onClick={() => run.vote(review.id)}>
-              Simulate helpful vote
-            </Item>
-          )}
           <Item icon="del" red onClick={() => run.askDelete(m.id)}>
             Delete
           </Item>
@@ -347,9 +337,9 @@ export function ReviewDetails({ store, group, m }) {
         <br />
         Features: {r.features || 'none'}
         <br />
-        {r.real ? 'Status' : 'Sample check'}: {r.who && !r.real ? 'sample data' : r.status}
+        Status: {r.status}
         <br />
-        AI evidence: {r.who && !r.real ? (r.xp ? 'Eligible (sample)' : 'Not eligible') : r.why}
+        AI evidence: {r.why}
       </p>
     </>
   );
@@ -366,7 +356,7 @@ export function ShareCard({ group, text, copied }) {
       <p className="my-0 text-[12px] text-muted">
         {group.vis}.{' '}
         {!group.share
-          ? 'Simulated link: it only works in this browser.'
+          ? 'This older request has no link.'
           : group.vis === 'Invite-only'
             ? 'This link opens only for you until invitations are ready.'
             : 'Anyone with this link can see this request. Signed-in people can join this chat.'}
