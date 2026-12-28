@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import productVideo from '../assets/veyzo-product-universe.mp4';
-import { logIn, useAuth } from '../auth/auth';
+import { UNCONFIRMED, logIn, register as createAccount, resendConfirmation, useAuth } from '../auth/auth';
 import { usePage } from '../lib/usePage';
 
 export default function SignIn() {
@@ -194,12 +194,13 @@ function Experience() {
   );
 }
 
-/* Right side: sign in, create an account, or reset a password. All three stay on the page,
+/* Right side: sign in, create an account, wait for the confirmation email, or reset a password. All stay on the page,
    so what you typed in one is still there when you come back to it. */
 function AuthPanel() {
   const [view, setView] = useState('login');
   const [message, setMessage] = useState(); // undefined until this page has something to say itself
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState({ email: '', isNew: false }); // who the "Check your inbox" view is about
   const { notice } = useAuth();
   const banner = message === undefined ? notice : message;
   const panel = useRef(null);
@@ -217,6 +218,12 @@ function AuthPanel() {
     later(() => panel.current.querySelector('[data-view]:not([hidden]) input')?.focus({ preventScroll: true }), 120);
   }
 
+  function waitFor(email, isNew) {
+    setPending({ email, isNew });
+    show('inbox');
+    window.scrollTo(0, 0); // the forms are taller, so on a phone this view could be out of sight
+  }
+
   async function login(e) {
     e.preventDefault();
     if (busy) return;
@@ -227,17 +234,38 @@ function AuthPanel() {
     setBusy(true);
     const problem = await logIn(email.value.trim(), password.value);
     setBusy(false);
-    if (problem) refuse(problem);
+    if (problem === UNCONFIRMED) waitFor(email.value.trim(), false);
+    else if (problem) refuse(problem);
   }
 
-  function register(e) {
+  async function register(e) {
     e.preventDefault();
-    const { fullName, email, password, confirm } = e.target.elements;
+    if (busy) return;
+    const form = e.target;
+    const { fullName, email, password, confirm } = form.elements;
     if (!fullName.value.trim()) return refuse('Please enter your full name.');
     if (!email.value.trim() || !email.checkValidity()) return refuse('Please enter a valid email address.');
     if (password.value.length < 8) return refuse('Password must be at least 8 characters long.');
     if (password.value !== confirm.value) return refuse('Passwords do not match. Please check and try again.');
-    say('Creating an account is not connected yet. No account has been created.');
+    const address = email.value.trim();
+    setMessage(null);
+    setBusy(true);
+    const problem = await createAccount(fullName.value.trim(), address, password.value);
+    setBusy(false);
+    if (problem) return refuse(problem);
+    form.reset();
+    waitFor(address, true);
+  }
+
+  async function resend(e) {
+    e.preventDefault();
+    if (busy) return;
+    setMessage(null);
+    setBusy(true);
+    const problem = await resendConfirmation(pending.email);
+    setBusy(false);
+    if (problem) refuse(problem);
+    else say('If this address is waiting for confirmation, a new link is on its way.');
   }
 
   function recover(e) {
@@ -316,6 +344,7 @@ function AuthPanel() {
               type="text"
               autoComplete="name"
               placeholder="Maya Lindholm"
+              maxLength={60}
             />
             <Field
               id="reg-email"
@@ -331,6 +360,7 @@ function AuthPanel() {
               label="Password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
+              maxLength={72}
             />
             <PasswordField
               id="reg-confirm"
@@ -338,8 +368,35 @@ function AuthPanel() {
               label="Confirm password"
               autoComplete="new-password"
               placeholder="Re-enter password"
+              maxLength={72}
             />
-            <SubmitButton>Create account</SubmitButton>
+            <SubmitButton disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</SubmitButton>
+          </form>
+          <Footer>
+            Already have an account? <FooterLink onClick={() => show('login')}>Sign in</FooterLink>
+          </Footer>
+        </View>
+
+        <View
+          open={view === 'inbox'}
+          eyebrow="Confirm Your Email"
+          title="Check your inbox."
+          about={
+            pending.isNew ? (
+              <>
+                If <b className="wrap-anywhere text-jet">{pending.email}</b> is new to Veyzo, we have sent it a
+                confirmation link. Open the link to finish creating your account.
+              </>
+            ) : (
+              <>
+                <b className="wrap-anywhere text-jet">{pending.email}</b> is not confirmed yet. Open the link we sent you,
+                or ask for a new one.
+              </>
+            )
+          }
+        >
+          <form noValidate onSubmit={resend}>
+            <SubmitButton disabled={busy}>{busy ? 'Sending…' : 'Resend email'}</SubmitButton>
           </form>
           <Footer>
             Already have an account? <FooterLink onClick={() => show('login')}>Sign in</FooterLink>
@@ -369,7 +426,7 @@ function AuthPanel() {
         </View>
 
         <p className="mt-4.5 text-center font-label text-[12px] tracking-normal text-muted">
-          Frontend preview · Registration and password reset not connected
+          Frontend preview · Password reset not connected
         </p>
       </div>
     </section>
