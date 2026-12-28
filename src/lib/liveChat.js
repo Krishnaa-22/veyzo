@@ -1,0 +1,331 @@
+/* Real community chats: the only file that talks to the community and message tables.
+   It hands the chat screen its messages in the shape that screen already uses. Sample chats do not come here. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { currentUserId } from '../auth/auth';
+import { budgetOf } from './format';
+import { closeQuery, findQuery } from './queries';
+import { endShared } from './requests';
+import { supabase } from './supabase';
+
+const FAILED = 'We could not reach this community. Check your connection and try again.';
+const NOT_SENT = 'Your message was not sent. Check your connection and try again.';
+const NOT_CHANGED = 'That was not changed. Check your connection and try again.';
+const CLOSED = 'This group is closed. You can read it but not send messages.';
+
+const VIS_NAME = { public: 'Public', link: 'Link-only', invite: 'Invite-only' };
+const KINDS = { question: 'Question', reply: 'Reply', suggestion: 'Product suggestion' };
+/* the newest messages that are loaded when a chat opens */
+const NEWEST = 500;
+
+/* "r" and the secret part of the link: the address of someone's real community, /review/g/r<share> */
+const REAL_ID = /^r([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
+export const shareOf = (id) => REAL_ID.exec(id || '')?.[1] || '';
+
+async function ask(call, problem) {
+  if (!supabase) return { problem };
+  try {
+    const { data, error } = await call();
+    return error ? { problem, code: error.code } : { data, problem: '' };
+  } catch {
+    return { problem };
+  }
+}
+
+/* Joins if you are not in it yet. community is null when it cannot be joined. */
+async function join(share) {
+  const { data, problem } = await ask(() => supabase.rpc('join_community', { link_id: share }), FAILED);
+  return { community: data || null, problem };
+}
+
+async function infoOf(community) {
+  const { data, problem } = await ask(() => supabase.rpc('my_communities').eq('community_id', community), FAILED);
+  return { info: data?.[0] || null, problem };
+}
+
+const endOf = (info) => Date.parse(info.closed_at || info.closes_at);
+
+/* Opens someone's community from its link. Returns { group, problem }; group is null when it cannot be opened. */
+export async function openRealGroup(share) {
+  const { community, problem } = await join(share);
+  if (problem || !community) return { group: null, problem };
+  const { info, problem: failed } = await infoOf(community);
+  if (failed || !info) return { group: null, problem: failed };
+  return {
+    problem: '',
+    group: {
+      id: 'r' + share,
+      share,
+      community,
+      own: info.role === 'owner',
+      home: true,
+      product: info.product,
+      cat: info.category,
+      variant: info.variant_unsure ? 'Variant not sure' : info.variant || 'No variant given',
+      budget: budgetOf({ mode: info.budget_mode, min: info.budget_min, max: info.budget_max }),
+      needs: info.priorities.join(', ') || 'None',
+      msg: info.note || 'Help me decide on this product.',
+      vis: VIS_NAME[info.visibility],
+      end: endOf(info),
+    },
+  };
+}
+
+/* Names by person. "You" is how the screens know your own messages, so nobody else can be called that,
+   and two people with the same name are told apart. */
+export function namesOf(people, me) {
+  const used = {};
+  for (const p of people) if (p.user_id !== me) used[p.name] = (used[p.name] || 0) + 1;
+  return new Map(
+    people.map((p) => {
+      if (p.user_id === me) return [p.user_id, 'You'];
+      const unclear = used[p.name] > 1 || /^you$/i.test(p.name.trim());
+      return [p.user_id, unclear ? `${p.name} (${p.user_id.slice(0, 4)})` : p.name];
+    }),
+  );
+}
+
+/* A row as the chat screen knows it */
+export function toMessage(row, names, me, mark = {}) {
+  const mine = !!row.author_id && row.author_id === me;
+  return {
+    id: row.id,
+    at: Date.parse(row.created_at),
+    ...(mine ? {} : { who: row.author_id ? names.get(row.author_id) || 'A member' : 'Former member' }),
+    kind: KINDS[row.kind],
+    text: row.body,
+    reply: row.reply_to,
+    link: row.link_url || '',
+    price: row.price_text || '',
+    when: row.seen_text || '',
+    edited: !!row.edited_at,
+    deleted: !!row.deleted_at,
+    star: !!mark.star,
+    reported: !!mark.reported,
+  };
+}
+
+/* What is wrong with a message before it is sent, or '' */
+export function problemWith({ text, link = '', price = '', when = '' }) {
+  if ([...text].length > 2000) return 'A message can have at most 2,000 characters.';
+  if (link && !/^https?:\/\//i.test(link)) return 'Use a link that starts with http:// or https://.';
+  if (link.length > 500) return 'That link is too long.';
+  if (price.length > 60 || when.length > 60) return 'Keep the price and the date under 60 characters.';
+  return '';
+}
+
+/* Keeps one version of every message, in the order they were written */
+export function merge(rows, more) {
+  const all = new Map(rows.map((r) => [r.id, r]));
+  for (const r of more) all.set(r.id, r);
+  return [...all.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
+}
+
+let channels = 0;
+
+/* The real chat of a group. For a sample group (one without a link) it answers null.
+   Otherwise { state, problem, store, latest, send, edit, remove, mute, close, mark }: store and latest() are
+   the saved store with this chat filled in. onNew(message) runs when someone else writes. */
+export function useLiveChat(group, saved, update, latestSaved, onNew) {
+  const share = group.share || '';
+  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], info: null });
+  const now = useRef(live);
+  const community = useRef(group.community || null);
+  const tell = useRef(onNew);
+  tell.current = onNew;
+
+  const change = useCallback((patch) => {
+    now.current = { ...now.current, ...(typeof patch === 'function' ? patch(now.current) : patch) };
+    setLive(now.current);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const id = community.current;
+    if (!id) return;
+    const [messages, people, { info, problem }] = await Promise.all([
+      ask(
+        () =>
+          supabase
+            .from('messages')
+            .select('*')
+            .eq('community_id', id)
+            .order('created_at', { ascending: false })
+            .limit(NEWEST),
+        FAILED,
+      ),
+      ask(() => supabase.rpc('community_people', { community: id }), FAILED),
+      infoOf(id),
+    ]);
+    const failed = messages.problem || people.problem || problem || (info ? '' : FAILED);
+    if (community.current !== id) return;
+    /* a chat that is already on screen stays there when one refresh fails */
+    if (failed) return change((l) => (l.state === 'ready' ? {} : { state: 'failed', problem: failed }));
+    change((l) => ({
+      state: 'ready',
+      problem: '',
+      rows: merge(l.rows, messages.data),
+      people: people.data,
+      info,
+    }));
+  }, [change]);
+
+  useEffect(() => {
+    if (!share || !supabase) return;
+    let here = true;
+    let channel = null;
+    let joined = false;
+
+    (async () => {
+      if (!community.current) {
+        const { community: id, problem } = await join(share);
+        if (!here) return;
+        if (!id) return change({ state: 'failed', problem: problem || FAILED });
+        community.current = id;
+      }
+      refresh();
+      channels += 1;
+      channel = supabase
+        .channel(`chat-${community.current}-${channels}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'messages', filter: 'community_id=eq.' + community.current },
+          ({ eventType, new: row }) => {
+            if (!here || !row?.id) return;
+            const known = now.current.people.some((p) => p.user_id === row.author_id);
+            const isNew = eventType === 'INSERT' && !now.current.rows.some((r) => r.id === row.id);
+            change((l) => ({ rows: merge(l.rows, [row]) }));
+            /* someone who joined after this chat was opened */
+            if (row.author_id && !known) refresh();
+            if (isNew && row.author_id !== currentUserId()) tell.current?.(row);
+          },
+        )
+        .subscribe((status) => {
+          joined = status === 'SUBSCRIBED';
+          /* also after the connection came back: catch up on what was missed */
+          if (joined && here) refresh();
+        });
+    })();
+
+    /* without a live connection the chat still catches up, only slower; closing and new members are seen this way too */
+    let beats = 0;
+    const timer = setInterval(() => {
+      beats += 1;
+      if (!document.hidden && (!joined || beats % 4 === 0)) refresh();
+    }, 15000);
+    const seen = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      here = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', seen);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [share, refresh, change]);
+
+  /* the saved store with this chat in it */
+  const fill = useCallback(
+    (store, l) => {
+      const me = currentUserId();
+      const names = namesOf(l.people, me);
+      const marks = store.marks?.[group.id] || {};
+      return {
+        ...store,
+        chat: {
+          ...store.chat,
+          [group.id]: l.rows.filter((r) => !marks[r.id]?.hidden).map((r) => toMessage(r, names, me, marks[r.id])),
+        },
+        ends: { ...store.ends, [group.id]: l.info ? endOf(l.info) : group.end },
+        muted: { ...store.muted, [group.id]: !!l.info?.muted },
+        people: { [group.id]: [...[...names.values()].filter((n) => n !== 'You'), 'You'] },
+      };
+    },
+    [group.id, group.end],
+  );
+  const store = useMemo(() => fill(saved, live), [fill, saved, live]);
+  const latest = useCallback(() => fill(latestSaved(), now.current), [fill, latestSaved]);
+
+  if (!share) return null;
+
+  const refused = (code, problem) => {
+    if (code !== '42501') return problem;
+    refresh();
+    return CLOSED;
+  };
+
+  return {
+    state: live.state,
+    problem: live.problem,
+    store,
+    latest,
+
+    /* Each of these answers with what went wrong, or '' */
+    async send({ text, kind, reply, link, price, when }) {
+      const wrong = problemWith({ text, link, price, when });
+      if (wrong) return wrong;
+      const { data, problem, code } = await ask(
+        () =>
+          supabase
+            .from('messages')
+            .insert({
+              community_id: community.current,
+              kind,
+              body: text,
+              reply_to: reply || null,
+              link_url: link || null,
+              price_text: price || null,
+              seen_text: when || null,
+            })
+            .select()
+            .single(),
+        NOT_SENT,
+      );
+      if (problem) return refused(code, problem);
+      change((l) => ({ rows: merge(l.rows, [data]) }));
+      return '';
+    },
+    async edit(id, text) {
+      const wrong = problemWith({ text });
+      if (wrong) return wrong;
+      const { data, problem } = await ask(
+        () => supabase.rpc('edit_message', { message_id: id, new_body: text }),
+        NOT_CHANGED,
+      );
+      await refresh();
+      return problem || (data ? '' : CLOSED);
+    },
+    async remove(id) {
+      const { data, problem } = await ask(() => supabase.rpc('delete_message', { message_id: id }), NOT_CHANGED);
+      await refresh();
+      return problem || (data ? '' : CLOSED);
+    },
+    async mute(on) {
+      const { problem } = await ask(
+        () =>
+          supabase
+            .from('community_members')
+            .update({ muted: on })
+            .eq('community_id', community.current)
+            .eq('user_id', currentUserId()),
+        NOT_CHANGED,
+      );
+      if (!problem) change((l) => ({ info: { ...l.info, muted: on } }));
+      return problem;
+    },
+    async close() {
+      const query = /^own\d+$/.test(group.id) && findQuery(+group.id.slice(3));
+      /* closeQuery also updates My Queries in this browser */
+      const problem = query?.data?.rid ? await closeQuery(query) : (await endShared(share)).problem;
+      await refresh();
+      return problem;
+    },
+    /* Stars, reports and removed traces of deleted messages are only yours: they stay in this browser */
+    mark(id, patch) {
+      update((s) => {
+        s.marks ||= {};
+        s.marks[group.id] ||= {};
+        s.marks[group.id][id] = { ...s.marks[group.id][id], ...patch };
+      });
+    },
+  };
+}

@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar';
 import { getPrefs, getProfile } from '../lib/account';
 import { GROUPS, INVITES, LATER, inviteState, isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { SAMPLE_AVATARS } from '../lib/sampleAvatars';
+import { openRealGroup, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
 import { budgetOf } from '../lib/format';
 import { currentUserId } from '../auth/auth';
@@ -18,7 +19,8 @@ const nameStyle =
   'whitespace-normal text-balance my-0 text-jet font-display text-[27px] font-semibold leading-[1.05] tracking-normal xl:text-[clamp(40px,4.2vw,72px)] xl:leading-[0.95]';
 const cardStyle =
   'grid content-start p-[clamp(18px,4vw,30px)] min-w-0 gap-4.5 grow grid-rows-[auto_auto_auto_1fr] rounded-[32px] bg-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] animate-[0.25s_ease_1_both_in] [flex-basis:290px] xl:p-[clamp(28px,3vw,48px)] motion-reduce:animate-none';
-/* Addresses: /review, /review/inv, /review/g/<community>, /review/g/<community>/LINEN for a shared link */
+/* Addresses: /review, /review/inv, /review/g/<community>, /review/g/<community>/LINEN for a shared link,
+   /review/g/r<link> for the real community of a request */
 export default function Review() {
   usePage(
     'review',
@@ -55,25 +57,40 @@ export default function Review() {
       });
   }, [key, update]);
 
+  /* a real community has to be asked for first: { id, group, problem } */
+  const share = view === 'g' ? shareOf(id) : '';
+  const [real, setReal] = useState(null);
+  useEffect(() => {
+    if (!share) return;
+    let here = true;
+    openRealGroup(share).then((answer) => here && setReal({ share, ...answer }));
+    return () => {
+      here = false;
+    };
+  }, [share]);
+  const opened = real?.share === share ? real : null;
+
   const own = isOwnId(id);
   const group = useMemo(() => {
     if (view !== 'g') return null;
+    if (share) return opened?.group || null;
     if (!own) return groups.find((g) => g.id === id);
     const mine = ownGroup(id);
     return mine && { ...mine, home: mine.home || key === 'q' };
-  }, [view, id, key, own, refreshed, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, id, key, own, refreshed, version, share, opened]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const allowed =
     group &&
     (own ||
+      share ||
       group.vis === 'Public' ||
       store.inv[id] === 'Accepted' ||
       (group.vis === 'Link-only' && (store.code || key === 'LINEN')));
 
   const leave = useCallback(() => {
-    if (own) navigate((group.home ? '/gateway' : '/discovery') + search);
-    else navigate((group.vis === 'Public' ? '/review/temp' : '/review/inv') + search);
-  }, [own, group, navigate, search]);
+    if (own || group.own) navigate((group.home ? '/gateway' : '/discovery') + search);
+    else navigate((group.vis === 'Public' || share ? '/review/temp' : '/review/inv') + search);
+  }, [own, share, group, navigate, search]);
 
   if (allowed)
     return (
@@ -113,7 +130,13 @@ export default function Review() {
         {tab === 'temp' && <PublicGroups groups={groups} onRefresh={() => setRefreshed(true)} />}
         {tab === 'inv' && <Invitations store={store} update={update} />}
         {tab === 'g' &&
-          (own ? (
+          (share && !opened ? (
+            <p className="mt-20 text-center text-[15px] text-white" role="status">
+              Loading…
+            </p>
+          ) : opened?.problem ? (
+            <Unavailable text={opened.problem} to={'/review/temp' + search} label="See other requests" />
+          ) : own ? (
             <Unavailable
               text="This community was deleted or is not saved in this browser."
               to={'/gateway' + search}

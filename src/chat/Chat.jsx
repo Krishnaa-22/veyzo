@@ -1,12 +1,13 @@
 /* Community chat, laid out like a group chat.
    Every option opens as a dropdown next to what was pressed; nothing opens in a separate window.
-   Everything is stored in this browser only. */
+   Chats of real requests live in the database (see lib/liveChat.js); sample chats are stored in this browser only. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayName } from '../lib/account';
 import { findReview, isClosed, membersOf, textOf, timeLeft, wantsReplyAlerts } from '../lib/chat';
 import { copyText } from '../lib/clipboard';
 import { eligibility, openCommunity } from '../lib/communities';
 import { shrinkPhoto } from '../lib/image';
+import { useLiveChat } from '../lib/liveChat';
 import { shareLink } from '../lib/requests';
 import ChatIcon from './ChatIcon';
 import Composer from './Composer';
@@ -28,8 +29,35 @@ import {
 } from './menus';
 import { useGestures } from './useGestures';
 
+/* A request that is in the database has a link, and a real chat. The others are samples. */
+export default function Chat(props) {
+  return props.group.share ? <RealChat {...props} /> : <SampleChat {...props} />;
+}
+
+function RealChat({ store, update, latest, group, onBack }) {
+  const arrived = useRef(null);
+  const live = useLiveChat(group, store, update, latest, (row) => arrived.current?.(row));
+  if (live.state !== 'ready')
+    return (
+      <p className="mx-auto mt-40 px-5 text-center text-[15px] text-white" role="status">
+        {live.problem || 'Loading…'}
+      </p>
+    );
+  return (
+    <Room
+      group={group}
+      store={live.store}
+      latest={live.latest}
+      update={update}
+      onBack={onBack}
+      live={live}
+      arrived={arrived}
+    />
+  );
+}
+
 /* The first visit creates the chat, then the room opens */
-export default function Chat({ store, update, group, ...rest }) {
+function SampleChat({ store, update, group, ...rest }) {
   const ready = !!store.chat?.[group.id] && !!store.ends?.[group.id];
   useLayoutEffect(() => {
     if (!ready) update((s) => openCommunity(s, group));
@@ -84,7 +112,7 @@ function BarButton({ icon, label, ...props }) {
   );
 }
 
-function Room({ group, store, update, latest, onBack }) {
+function Room({ group, store, update, latest, onBack, live, arrived }) {
   const [draft, setDraft] = useState(EMPTY);
   const [menu, setMenu] = useState(null); // { name, at, from, point, id, ... }
   const [toast, setToast] = useState({ text: '', show: false });
@@ -104,6 +132,8 @@ function Room({ group, store, update, latest, onBack }) {
   const timers = useRef({});
   const toEnd = useRef(true);
   const here = useRef(true);
+  const sending = useRef(false);
+  const newest = useRef('');
 
   const messages = store.chat[group.id];
   const members = membersOf(store, group);
@@ -125,6 +155,12 @@ function Room({ group, store, update, latest, onBack }) {
     if (!saved) say('This browser’s storage is full, so new messages may be lost on reload.');
   }
   const stamp = () => ({ id: 'm' + Date.now(), at: Date.now() });
+  /* for real chats: wait for the database, and say so when it refused */
+  async function ask(work, done = '') {
+    const problem = await work;
+    if (here.current && (problem || done)) say(problem || done);
+    return !problem;
+  }
   const patch = (change) => setDraft((d) => ({ ...d, ...change }));
   const focusText = () => box.current.focus();
 
@@ -197,6 +233,7 @@ function Room({ group, store, update, latest, onBack }) {
   }
   async function takePhoto(chosen) {
     if (!chosen) return;
+    if (live) return say('Photos cannot be sent in real communities yet.');
     if (!chosen.type.startsWith('image/')) return say('Choose an image file.');
     try {
       const photo = await shrinkPhoto(chosen);
@@ -225,6 +262,7 @@ function Room({ group, store, update, latest, onBack }) {
     const { editing, reply, photo, mode } = draft;
     const s = latest();
     if (isClosed(s, group)) return tick((n) => n + 1);
+    if (live) return submitLive(e.target, d, text);
 
     if (editing) {
       const m = message(editing);
@@ -283,6 +321,30 @@ function Room({ group, store, update, latest, onBack }) {
     e.target.reset();
     setMode('');
     setDraft(EMPTY);
+    focusText();
+  }
+
+  /* what you typed stays in the box until the database has it */
+  async function submitLive(target, d, text) {
+    const { editing, reply, mode } = draft;
+    if (sending.current || (!text && !mode)) return;
+    if (!text) return say('Write your message first.');
+    if (!editing || text !== textOf(latest(), message(editing))) {
+      const kind = mode ? 'suggestion' : reply ? 'reply' : 'question';
+      sending.current = true;
+      if (!editing) toEnd.current = true;
+      const sent = await ask(
+        editing
+          ? live.edit(editing, text)
+          : live.send({ text, kind, reply, link: d.link?.trim(), price: d.price?.trim(), when: d.when?.trim() }),
+      );
+      sending.current = false;
+      if (!sent || !here.current) return;
+    }
+    target.reset();
+    setMode('');
+    /* anything typed while it was being sent is kept */
+    setDraft((now) => (now.text.trim() === text ? EMPTY : { ...EMPTY, text: now.text }));
     focusText();
   }
 
@@ -414,6 +476,39 @@ function Room({ group, store, update, latest, onBack }) {
     }, whileOpen),
   };
 
+  /* A real chat does the same things, in the database. What it cannot do yet, it says. */
+  if (live)
+    Object.assign(run, {
+      photo: choice(() => say('Photos cannot be sent in real communities yet.')),
+      mode: choice((mode) => {
+        if (mode === 'Review') return say('Reviews cannot be posted in real communities yet.');
+        setDraft((d) => ({ ...clearTarget(d), mode }));
+        focusText();
+      }, quiet),
+      reuse: choice(() => say('Reviews cannot be posted in real communities yet.')),
+      react: choice(() => say('Reactions do not work in real communities yet.')),
+      mute: choice(() => ask(live.mute(!muted), muted ? 'Notifications on.' : 'Notifications muted.')),
+      report: choice((id) => {
+        if (id) live.mark(id, { reported: true });
+        say('Report recorded in this prototype only.');
+      }),
+      star: choice((id) => {
+        const star = !message(id).star;
+        live.mark(id, { star });
+        say(star ? 'Message starred.' : 'Star removed.');
+      }),
+      forget: choice((id) => live.mark(id, { hidden: true })),
+      end: choice(() => ask(live.close()), whileOpen),
+      remove: choice((id) => {
+        setDraft((d) => (d.reply === id || d.editing === id ? clearTarget(d) : d));
+        ask(live.remove(id));
+      }, whileOpen),
+    });
+  if (arrived)
+    arrived.current = () => {
+      if (wantsReplyAlerts(latest(), group)) say('New message.');
+    };
+
   const gestures = useGestures({
     closed,
     onReply: startReply,
@@ -456,7 +551,11 @@ function Room({ group, store, update, latest, onBack }) {
     setNearEnd(l.scrollHeight - l.scrollTop - l.clientHeight < 160);
   }
   useLayoutEffect(() => {
-    if (toEnd.current) {
+    /* a message from someone else moves the chat along only if you were reading the end of it */
+    const last = messages.at(-1)?.id || '';
+    const moved = !!live && last !== newest.current && nearEnd;
+    newest.current = last;
+    if (toEnd.current || moved) {
       toEnd.current = false;
       log.current.scrollTop = log.current.scrollHeight;
       setFresh(messages.findLast((m) => m.kind !== 'System')?.id);
@@ -623,7 +722,7 @@ function Room({ group, store, update, latest, onBack }) {
             "{group.msg}"
           </b>
           <small className="block overflow-hidden text-[12px] text-ellipsis whitespace-nowrap text-muted">
-            {group.variant} · {group.budget} · {group.needs} · by {group.own ? 'you' : 'sample seeker'} · closes{' '}
+            {group.variant} · {group.budget} · {group.needs} · by {group.own ? 'you' : live ? 'a Veyzo member' : 'sample seeker'} · closes{' '}
             {new Date(store.ends[group.id]).toLocaleDateString('en-IN')}
           </small>
         </span>

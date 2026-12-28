@@ -12,6 +12,9 @@ FIRST TIME
        20261224110000_profiles.sql
        20261228100000_requests.sql
        20261228100100_preferences_and_photos.sql
+       20261228110000_requests_hardening.sql
+       20261228140000_request_limits.sql
+       20261228150000_communities_and_messages.sql
 5. In Supabase, open Authentication > URL Configuration and add the address the app runs on to
    Redirect URLs, for example:   http://localhost:5173/
    Without it, confirmation and password reset emails lead to the wrong place.
@@ -31,6 +34,7 @@ src/auth                     who is signed in: sign-in, sign-up, password reset,
 src/lib/supabase.js          the one connection to Supabase
 src/lib/requests.js          the requests table (all database calls for it)
 src/lib/queries.js           My Queries: the copy of your requests in this browser
+src/lib/liveChat.js          the chat of real requests (all database calls for it)
 src/lib/account.js           profile, photo and preferences
 src/lib/storage.js           small helpers for saving in the browser
 src/lib/communities.js       sample communities and review rules
@@ -41,8 +45,8 @@ supabase/migrations          the database, as SQL
 
 WHAT IS REAL AND WHAT IS NOT
 ----------------------------
-Saved in Supabase:       accounts, profile, photo, preferences, requests, share links
-Only in this browser:    community chat, reviews, XP, helpful votes, invitations
+Saved in Supabase:       accounts, profile, photo, preferences, requests, share links, chats of real requests
+Only in this browser:    sample chats, reviews, XP, helpful votes, invitations, stars, reports
 Samples:                 the sample communities, people and reviews; the "AI Summary" is a simple rule
 
 BEFORE GOING PUBLIC

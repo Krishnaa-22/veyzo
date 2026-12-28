@@ -60,7 +60,7 @@ export default function SharedRequest() {
             </Link>
           </Notice>
         )}
-        {view.state === 'open' && <Request r={view.request} now={now} signedIn={!!user} from={pathname} />}
+        {view.state === 'open' && <Request r={view.request} share={share} now={now} signedIn={!!user} from={pathname} />}
       </main>
     </>
   );
@@ -103,7 +103,7 @@ function timeLeft(ms) {
   return hours ? `Closes in ${hours}h` : 'Closes in less than an hour';
 }
 
-function Request({ r, now, signedIn, from }) {
+function Request({ r, share, now, signedIn, from }) {
   const end = r.closed ? r.closedAt : r.expires;
   const closed = now >= end;
   const rows = [
@@ -134,8 +134,12 @@ function Request({ r, now, signedIn, from }) {
       {r.more && <p className="my-0 rounded-[18px] bg-pale p-4 text-[16px] leading-[1.5] wrap-anywhere">{r.more}</p>}
       <div className="flex flex-wrap gap-2.5">
         {r.mine ? (
-          <Link className={red} to={`/review/g/own${r.created}/q`}>
+          <Link className={red} to={'/review/g/r' + share}>
             Open community
+          </Link>
+        ) : signedIn && !closed ? (
+          <Link className={red} to={'/review/g/r' + share}>
+            Join community
           </Link>
         ) : signedIn ? (
           <Link className={plain} to="/review">
@@ -147,10 +151,6 @@ function Request({ r, now, signedIn, from }) {
           </Link>
         )}
       </div>
-      {/* ANSWERS GO HERE. Next step: when the community tables exist, let owners answer on this page. */}
-      {!r.mine && !closed && (
-        <p className="my-0 text-[13px] text-muted">Answering from this page is not available yet.</p>
-      )}
     </section>
   );
 }

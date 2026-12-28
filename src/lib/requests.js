@@ -107,6 +107,13 @@ export const endRequest = (rid) =>
     'The community was not closed. Check your connection and try again.',
   );
 
+/* The same, when only the link of your request is known */
+export async function endShared(share) {
+  const failed = 'The community was not closed. Check your connection and try again.';
+  const { data, problem } = await ask(() => supabase.from('requests').select('id').eq('share_id', share).single(), failed);
+  return problem ? { problem } : endRequest(data.id);
+}
+
 export const removeRequest = (rid) =>
   ask(
     () => supabase.from('requests').delete().eq('id', rid),

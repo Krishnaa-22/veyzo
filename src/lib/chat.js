@@ -48,6 +48,8 @@ export function dayOf(m) {
 }
 
 export function membersOf(store, group) {
+  /* a real community knows who is in it */
+  if (store.people?.[group.id]) return store.people[group.id];
   const writers = store.chat[group.id]
     .filter((m) => m.kind !== 'System')
     .map((m) => authorOf(store, m))
@@ -57,7 +59,7 @@ export function membersOf(store, group) {
 
 /* Each person keeps one color for their name and picture */
 const TONES = ['#C8102E', '#44474D', '#8E3B4A', '#686B72'];
-export const toneOf = (members, name) => TONES[name === 'You' ? 3 : members.indexOf(name) % 3];
+export const toneOf = (members, name) => TONES[name === 'You' ? 3 : Math.max(0, members.indexOf(name)) % 3];
 
 /* The sample verdict: a simple rule over the owner reviews in this chat. No AI runs. */
 export function summarize(store, group) {

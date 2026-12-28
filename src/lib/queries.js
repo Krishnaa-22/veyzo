@@ -170,7 +170,7 @@ export async function deleteQuery(id) {
   );
   const store = read('localStorage', 'veyzoReviews');
   if (store) {
-    for (const part of ['chat', 'ends', 'muted']) if (store[part]) delete store[part][key];
+    for (const part of ['chat', 'ends', 'muted', 'marks']) if (store[part]) delete store[part][key];
     for (const r of store.reviews || []) if (r.ctx) r.ctx = r.ctx.filter((c) => c !== 't:' + key);
     write('localStorage', 'veyzoReviews', store);
   }

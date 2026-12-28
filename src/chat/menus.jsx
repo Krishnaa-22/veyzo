@@ -75,7 +75,7 @@ export function RequestText({ bubble, store, group }) {
       Priorities: {group.needs}
       <br />"{group.msg}"
       <br />
-      Creator: {group.own ? 'you' : 'sample seeker'} · {group.vis}
+      Creator: {group.own ? 'you' : group.share ? 'a Veyzo member' : 'sample seeker'} · {group.vis}
       <br />
       Closes: {new Date(store.ends[group.id]).toLocaleString('en-IN')}
     </p>
@@ -186,12 +186,14 @@ export function GroupMenu({ store, group, closed, run }) {
       <Item icon="flag" onClick={() => run.report()}>
         Report group
       </Item>
-      {!closed && (
+      {!closed && (group.own || !group.share) && (
         <>
           {group.own ? <Separator>Your community</Separator> : <Separator>For testing</Separator>}
-          <Item icon="reply" onClick={run.simulateReply}>
-            {group.own ? 'Simulate a reply (testing)' : 'Simulate a reply'}
-          </Item>
+          {!group.share && (
+            <Item icon="reply" onClick={run.simulateReply}>
+              {group.own ? 'Simulate a reply (testing)' : 'Simulate a reply'}
+            </Item>
+          )}
           <Item icon="clock" onClick={run.askEnd}>
             {group.own ? 'Close community' : 'Preview closure'}
           </Item>
@@ -367,7 +369,7 @@ export function ShareCard({ group, text, copied }) {
           ? 'Simulated link: it only works in this browser.'
           : group.vis === 'Invite-only'
             ? 'This link opens only for you until invitations are ready.'
-            : 'Anyone with this link can see your request, but not this chat.'}
+            : 'Anyone with this link can see this request. Signed-in people can join this chat.'}
       </p>
     </>
   );

@@ -110,7 +110,7 @@ export const loadStore = () => ({ reviews: [], inv: {}, helpful: [], ...read('lo
 /* A deleted community is never saved back by a tab that still had it open */
 export function saveStore(store) {
   for (const id of deletedIds())
-    for (const part of ['chat', 'ends', 'muted']) if (store[part]) delete store[part]['own' + id];
+    for (const part of ['chat', 'ends', 'muted', 'marks']) if (store[part]) delete store[part]['own' + id];
   return write('localStorage', 'veyzoReviews', store);
 }
 
