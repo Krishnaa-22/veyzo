@@ -191,11 +191,11 @@ export async function changePassword(password) {
 }
 
 /* Leaves for Google and comes back signed in. Returns what went wrong, or ''.
-   Turn it on in Supabase first, then set VITE_GOOGLE_SIGN_IN=true in .env.local. */
+   Google is set up in Supabase. VITE_GOOGLE_SIGN_IN=false switches the button off. */
 export async function continueWithGoogle() {
   if (!supabase) return NOT_SET_UP;
-  if (import.meta.env.VITE_GOOGLE_SIGN_IN !== 'true')
-    return 'Google sign-in is not switched on yet. Please use your email and password.';
+  if (import.meta.env.VITE_GOOGLE_SIGN_IN === 'false')
+    return 'Google sign-in is switched off right now. Please use your email and password.';
   try {
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() } });
     return error ? messageFor(error) : '';
