@@ -70,5 +70,5 @@ export const PRIVACY = [
       'If we do not solve your problem, you can complain to the Data Protection Board of India.',
     ],
   ],
-  ['Age', ['Veyzo is for people aged 18 and over.']],
+  ['Age', ['If you are under 18, use Veyzo together with a parent or guardian.']],
 ];
