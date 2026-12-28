@@ -1,7 +1,7 @@
 /* The words of the privacy page. They describe what the app does today: change them when the app changes. */
 
 /* Where people can write about their data, for example 'privacy@yourdomain.in'. Fill this in before going public. */
-export const CONTACT = '';
+export const CONTACT = 'krizzz2408@gmail.com';
 
 /* The company whose AI writes the summaries, for example 'OpenAI'. Fill this in when the AI is switched on. */
 export const AI_COMPANY = 'Groq';
