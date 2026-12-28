@@ -7,6 +7,7 @@ import { findReview, isClosed, membersOf, textOf, timeLeft, wantsReplyAlerts } f
 import { copyText } from '../lib/clipboard';
 import { eligibility, openCommunity } from '../lib/communities';
 import { shrinkPhoto } from '../lib/image';
+import { shareLink } from '../lib/requests';
 import ChatIcon from './ChatIcon';
 import Composer from './Composer';
 import Dropdown from './Dropdown';
@@ -295,8 +296,9 @@ function Room({ group, store, update, latest, onBack }) {
     askDelete: () => openMenu('askDelete'),
     reviewDetails: () => openMenu('review'),
     async share() {
-      const link =
-        window.location.href.split('#')[0] + '#/review/g/' + group.id + (group.vis === 'Link-only' ? '/LINEN' : '');
+      const link = group.share
+        ? shareLink(group.share)
+        : window.location.href.split('#')[0] + '#/review/g/' + group.id + (group.vis === 'Link-only' ? '/LINEN' : '');
       const text = `Help me decide on the ${group.product}: ${link}`;
       const copied = await copyText(text);
       if (here.current) setMenu((open) => open && { ...open, name: 'share', text, copied });
@@ -392,7 +394,11 @@ function Room({ group, store, update, latest, onBack }) {
     end: choice(() => {
       save((list, s) => {
         s.ends[group.id] = Date.now();
-        list.push({ ...stamp(), kind: 'System', text: 'Community closed (simulated).' });
+        list.push({
+          ...stamp(),
+          kind: 'System',
+          text: group.own ? 'Community closed.' : 'Community closed (simulated).',
+        });
       }, true);
     }, whileOpen),
     remove: choice((id) => {

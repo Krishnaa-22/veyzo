@@ -3,9 +3,11 @@ import { read, write } from './storage';
 import { DAY, budgetOf, daysOf } from './format';
 import { deletedIds, findQuery, isDeleted } from './queries';
 
+/* by: the sample person who asked, shown on the public cards and invitations. icon is a name from src/assets/avatars. */
 export const GROUPS = [
   {
     id: 'a56',
+    by: { name: 'Rahul K.', icon: 'red cap' },
     product: 'Samsung Galaxy A56 5G',
     cat: 'Phone',
     variant: '8 GB, 256 GB',
@@ -16,6 +18,7 @@ export const GROUPS = [
   },
   {
     id: 'mac',
+    by: { name: 'Divya N.', icon: 'space buns' },
     product: 'MacBook Air M4',
     cat: 'Laptop',
     variant: '16 GB, 256 GB',
@@ -26,6 +29,7 @@ export const GROUPS = [
   },
   {
     id: 'shirt',
+    by: { name: 'Sneha M.', icon: 'bucket hat' },
     product: 'Cotton linen shirt',
     cat: 'Clothing',
     variant: 'Medium',
@@ -36,6 +40,7 @@ export const GROUPS = [
   },
   {
     id: 'sony',
+    by: { name: 'Priya S.', icon: 'big curls' },
     product: 'Sony WH-1000XM5',
     cat: 'Audio',
     variant: 'Black',
@@ -49,6 +54,7 @@ export const GROUPS = [
 /* Appears after you press Refresh */
 export const LATER = {
   id: 'ip',
+  by: { name: 'Arjun V.', icon: 'silver quiff' },
   product: 'iPhone 16',
   cat: 'Phone',
   variant: '128 GB',
@@ -116,7 +122,7 @@ export const rankFor = (xp) => (xp >= 100 ? 'Trusted' : xp >= 30 ? 'Contributor'
 export function eligibility(review) {
   if (review.status !== 'Published') return 'Not assessed (private draft)';
   if (review.type !== 'First-hand review') return 'Not eligible: not first-hand use';
-  if (review.usage === 'Less than a week' || review.text.length < 40)
+  if (review.usage.startsWith('One day') || review.usage === 'Less than a week' || review.text.length < 40)
     return 'Not eligible: needs a week of use and 40+ characters';
   return 'Eligible under sample rules (no AI has run)';
 }
@@ -125,7 +131,9 @@ export function eligibility(review) {
 export function ownPublicRequest() {
   const d = read('sessionStorage', 'veyzo');
   if (!d || !d.created || isDeleted(d.created) || d.closed || d.vis !== 'Public') return null;
-  return Date.now() < d.created + daysOf(d) * DAY ? d : null;
+  /* closed early, from My Queries or from inside its chat */
+  const ends = read('localStorage', 'veyzoReviews', {}).ends || {};
+  return Date.now() < Math.min(d.created + daysOf(d) * DAY, ends['own' + d.created] || Infinity) ? d : null;
 }
 
 /* "mine" is this tab's request, "own123" a request from My Queries */
@@ -176,6 +184,7 @@ export function ownGroup(id) {
     product: d.name,
     cat: d.cat,
     variant: d.unsure ? 'Variant not sure' : d.variant || 'No variant given',
+    share: d.share,
     budget: budgetOf(d),
     needs: d.pri.join(', ') || 'None',
     msg: d.more || 'Help me decide on this product.',

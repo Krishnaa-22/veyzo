@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import ImageUpload from '../components/ImageUpload';
+import RangeSlider from '../components/RangeSlider';
 import Topbar from '../components/Topbar';
 import { DAY, budgetOf, daysOf, inr } from '../lib/format';
 import { copyText } from '../lib/clipboard';
-import { recordQuery, tabRequest } from '../lib/queries';
+import { createQuery, recordQuery, tabRequest } from '../lib/queries';
+import { shareLink } from '../lib/requests';
 import { read, remove, write } from '../lib/storage';
 import { usePage } from '../lib/usePage';
 
@@ -23,6 +26,8 @@ const PRODUCTS = {
   'Cotton linen shirt': 'Clothing',
 };
 const NAMES = Object.keys(PRODUCTS);
+const PHOTO_MATCH = 'Simulated match based on the file name. Please confirm.';
+const PHOTO_NO_MATCH = 'We could not identify this image. Type the product name above.';
 
 const PRIORITIES = {
   Phone: [
@@ -102,7 +107,7 @@ function problem(s) {
   if (
     s.step === 2 &&
     s.mode !== 'none' &&
-    !(+s.max > 0 && (s.mode === 'max' || (s.min !== '' && +s.min >= 0 && +s.min <= +s.max)))
+    !(+s.max >= 1 && +s.max <= 100000000 && (s.mode === 'max' || (s.min !== '' && +s.min >= 0 && +s.min <= +s.max)))
   )
     return 'Enter a valid budget, with minimum no higher than maximum.';
   if (s.step === 4 && s.days === 'Custom' && !(s.custom >= 1 && s.custom <= 14 && Number.isInteger(+s.custom)))
@@ -118,8 +123,10 @@ export default function Discovery() {
     const saved = load();
     return { s: saved, shown: saved };
   });
-  const [img, setImg] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const img = photo ? photo.src : '';
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const { search } = useLocation();
 
   useEffect(() => {
@@ -150,20 +157,27 @@ export default function Discovery() {
     [change],
   );
 
-  function next() {
+  async function next() {
+    if (busy) return;
     const message = problem(s);
     setError(message);
     if (message) return set({});
     if (s.step < 5) return set({ step: s.step + 1 });
-    change(() => recordQuery({ ...s, created: Date.now() }));
+    setBusy(true);
+    const { request, problem: failed } = await createQuery(s);
+    setBusy(false);
+    if (failed) return setError(failed);
+    change(() => request);
     window.scrollTo(0, 0);
   }
 
+  /* the request on screen stays in My Queries */
   function restart() {
     remove('sessionStorage', 'veyzo');
     change(load);
-    setImg('');
+    setPhoto(null);
     setError('');
+    window.scrollTo(0, 0);
   }
 
   if (s.created)
@@ -202,7 +216,17 @@ export default function Discovery() {
           ))}
         </ol>
         <section className="flex shrink-0 grow flex-col content-start gap-4.5 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] xl:grid xl:grid-cols-[minmax(0px,1fr)_minmax(0px,1.7fr)] xl:grid-rows-[repeat(14,auto)_minmax(0px,1fr)] xl:content-stretch xl:gap-x-[clamp(32px,5vw,96px)] xl:gap-y-0 xl:p-[clamp(28px,3vw,48px)] xl:[&>*+*]:col-start-2 xl:[&>*+*:not(:last-child)]:mt-4.5 xl:[&>:nth-child(2)]:mt-0">
-          <Step s={s} shown={shown} type={type} set={set} act={act} img={img} setImg={setImg} />
+          <Step
+            s={s}
+            shown={shown}
+            type={type}
+            set={set}
+            act={act}
+            change={change}
+            img={img}
+            photo={photo}
+            setPhoto={setPhoto}
+          />
           <p className="my-0 max-w-[75ch] text-[13px] text-cherry-deep" role="alert">
             {error}
           </p>
@@ -213,7 +237,7 @@ export default function Discovery() {
               className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep xl:px-5.5 xl:py-3.5 xl:text-[15px]"
               onClick={next}
             >
-              {s.step < 5 ? 'Next' : 'Create Suggestion Community'}
+              {s.step < 5 ? 'Next' : busy ? 'Creating…' : 'Create Suggestion Community'}
             </button>
           </div>
         </section>
@@ -266,7 +290,7 @@ function Picture({ img, name }) {
   );
 }
 
-function ProductStep({ s, shown, type, set, act, img, setImg }) {
+function ProductStep({ s, shown, type, set, act, change, img, photo, setPhoto }) {
   const url = useRef(null);
 
   function identifyLink() {
@@ -281,16 +305,16 @@ function ProductStep({ s, shown, type, set, act, img, setImg }) {
     );
   }
 
-  function identifyPhoto(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    setImg(URL.createObjectURL(file));
-    const match = NAMES.find((p) => file.name.toLowerCase().includes(p.split(' ')[0].toLowerCase()));
-    set(
-      match
-        ? withProduct(s, match, 'Simulated match based on the file name. Please confirm.')
-        : { found: 'We could not identify this image. Type the product name above.' },
-    );
+  function identifyPhoto(picked) {
+    setPhoto(picked);
+    const match = NAMES.find((p) => picked.name.toLowerCase().includes(p.split(' ')[0].toLowerCase()));
+    change((old) => (match ? withProduct(old, match, PHOTO_MATCH) : { ...old, found: PHOTO_NO_MATCH }));
+  }
+
+  /* the product name stays; only the note about the photo goes */
+  function removePhoto() {
+    setPhoto(null);
+    change((old) => ([PHOTO_MATCH, PHOTO_NO_MATCH].includes(old.found) ? { ...old, found: '' } : old));
   }
 
   return (
@@ -307,6 +331,7 @@ function ProductStep({ s, shown, type, set, act, img, setImg }) {
             onChange={(e) => type(withProduct(s, e.target.value))}
             list="pl"
             placeholder="Try Samsung Galaxy A56 5G"
+            maxLength={120}
           />
           <datalist id="pl">
             {NAMES.map((p) => (
@@ -321,21 +346,13 @@ function ProductStep({ s, shown, type, set, act, img, setImg }) {
             ))}
           </div>
         </div>
-        <label className="grid cursor-pointer content-start gap-2.5 rounded-[22px] border-[1.5px] border-dashed border-smoke bg-pale p-4 text-center hover:border-cherry">
-          {img ? (
-            <img className="m-auto max-h-22.5" src={img} alt="Uploaded preview" />
-          ) : (
-            <>
-              <b>Upload a product image</b>Choose a photo
-            </>
-          )}
-          <input
-            className="w-full rounded-[14px] border border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke"
-            type="file"
-            accept="image/*"
-            onChange={identifyPhoto}
-          />
-        </label>
+        <ImageUpload
+          title="Upload a product image"
+          photo={photo}
+          onPick={identifyPhoto}
+          onCrop={(src) => setPhoto((old) => ({ ...old, src }))}
+          onRemove={removePhoto}
+        />
         <div className="grid content-start gap-2.5 rounded-[22px] bg-pale p-4">
           <label className="grid gap-2 text-[13px] font-semibold xl:text-[14px]">
             Paste a product URL
@@ -379,6 +396,7 @@ function ProductStep({ s, shown, type, set, act, img, setImg }) {
               value={s.variant}
               onChange={(e) => type({ variant: e.target.value })}
               placeholder="e.g. 8 GB RAM, 256 GB storage"
+              maxLength={80}
             />
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -407,7 +425,11 @@ function BudgetStep({ s, shown, type, act }) {
       <Heading title="What's your budget?">Let's keep your options realistic.</Heading>
       <div className="flex flex-wrap items-center gap-2">
         {MODES.map(([mode, label]) => (
-          <Pill key={mode} on={s.mode === mode} onClick={() => act({ mode })}>
+          <Pill
+            key={mode}
+            on={s.mode === mode}
+            onClick={() => act(mode === 'range' && s.min === '' ? { mode, min: 0 } : { mode })}
+          >
             {label}
           </Pill>
         ))}
@@ -434,19 +456,38 @@ function BudgetStep({ s, shown, type, act }) {
             value={s.max}
             onChange={(e) => type({ max: e.target.value })}
           />
-          <input
-            className="w-full rounded-[14px] border-0 bg-transparent px-0 py-3 font-label text-[14px] leading-[normal] font-normal text-jet accent-cherry"
-            type="range"
-            min="500"
-            max="200000"
-            step="500"
-            value={s.max}
-            onChange={(e) => type({ max: e.target.value })}
-            aria-label="Maximum budget slider"
-          />
+          {s.mode === 'range' ? (
+            <RangeSlider
+              min={0}
+              max={200000}
+              step={500}
+              low={s.min}
+              high={s.max}
+              format={inr}
+              labels={{ low: 'Minimum budget', high: 'Maximum budget' }}
+              onChange={(end, n) => type(end === 'low' ? { min: n } : { max: n })}
+              onCommit={() => act({})}
+            />
+          ) : (
+            <input
+              className="w-full rounded-[14px] border-0 bg-transparent px-0 py-3 font-label text-[14px] leading-[normal] font-normal text-jet accent-cherry"
+              type="range"
+              min="500"
+              max="200000"
+              step="500"
+              value={s.max}
+              onChange={(e) => type({ max: e.target.value })}
+              aria-label="Maximum budget slider"
+            />
+          )}
           <div className="flex flex-wrap items-center gap-2 xl:grid xl:grid-cols-[repeat(5,1fr)]">
             {[2000, 15000, 30000, 60000, 120000].map((n) => (
-              <Pill key={n} className="xl:min-h-16 xl:px-1!" on={+shown.max === n} onClick={() => act({ max: n })}>
+              <Pill
+                key={n}
+                className="xl:min-h-16 xl:px-1!"
+                on={+shown.max === n}
+                onClick={() => act(s.mode === 'range' && +s.min > n ? { min: 0, max: n } : { max: n })}
+              >
                 {inr(n)}
               </Pill>
             ))}
@@ -529,6 +570,7 @@ function NeedsStep({ s, type, act }) {
         <textarea
           className="w-full resize-y rounded-[14px] border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke xl:min-h-[20vh] xl:px-4 xl:py-3.75 xl:text-[16px]"
           rows="3"
+          maxLength={1000}
           placeholder="I want a good camera for travel photos and all-day battery."
           value={s.more}
           onChange={(e) => type({ more: e.target.value })}
@@ -576,7 +618,9 @@ function CommunityStep({ s, type, act }) {
           {about}
         </Pill>
       ))}
-      <p className="my-0 max-w-[75ch] text-[12px] text-muted">Prototype settings: access is not enforced.</p>
+      <p className="my-0 max-w-[75ch] text-[12px] text-muted">
+        Until invitations are ready, an invite-only request opens only for you.
+      </p>
     </>
   );
 }
@@ -636,12 +680,10 @@ function Community({ s, img, search, onRestart }) {
   const owners = (sample ? 1 : 0) + s.posts.filter((p) => p.type === 'First-hand review').length;
 
   async function copy() {
-    const link = window.location.href;
-    setShare(
-      (await copyText(link))
-        ? 'Link copied. This prototype link works only in this browser.'
-        : 'Copy this link: ' + link,
-    );
+    if (!s.share) return setShare('This older request is saved only in this browser, so it has no link to share.');
+    if (s.vis === 'Invite-only') return setShare('This request is invite-only, so its link opens only for you.');
+    const link = shareLink(s.share);
+    setShare((await copyText(link)) ? 'Link copied. Anyone with it can see this request.' : 'Copy this link: ' + link);
   }
 
   return (
@@ -693,8 +735,10 @@ function Community({ s, img, search, onRestart }) {
           >
             Open Community
           </Link>
+          <Pill className="col-span-full" onClick={onRestart}>
+            Start new request
+          </Pill>
         </div>
-        {closed && <Pill onClick={onRestart}>Start new request</Pill>}
         <p role="status" className="my-0 max-w-[75ch] text-[12px] text-muted">
           {share}
         </p>

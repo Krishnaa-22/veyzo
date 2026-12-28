@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import RefreshButton from '../components/RefreshButton';
+import Select from '../components/Select';
 import Topbar from '../components/Topbar';
 import Chat from '../chat/Chat';
-import { getPrefs } from '../lib/account';
+import { Avatar } from '../components/Avatar';
+import { getPrefs, getProfile } from '../lib/account';
 import { GROUPS, INVITES, LATER, inviteState, isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
+import { SAMPLE_AVATARS } from '../lib/sampleAvatars';
+import { listPublicRequests } from '../lib/requests';
+import { budgetOf } from '../lib/format';
+import { currentUserId } from '../auth/auth';
 import { usePage } from '../lib/usePage';
 import { useStore } from '../lib/useStore';
 
@@ -93,17 +100,17 @@ export default function Review() {
           Share your experience
         </h1>
         <p className="shrink-0 text-[12px] text-mist">
-          Prototype: all communities, people and reviews shown are samples or your own local entries.
+          Requests from “A Veyzo member” are real. The other communities, people and reviews are samples.
         </p>
         <nav className="my-4.5 flex shrink-0 flex-wrap items-center gap-2">
           <Tab to={'/review/temp' + search} on={tab !== 'inv'}>
-            Temporary groups
+            Community
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
             Invitations{pending ? ' (' + pending + ')' : ''}
           </Tab>
         </nav>
-        {tab === 'temp' && <PublicGroups groups={groups} refreshed={refreshed} onRefresh={() => setRefreshed(true)} />}
+        {tab === 'temp' && <PublicGroups groups={groups} onRefresh={() => setRefreshed(true)} />}
         {tab === 'inv' && <Invitations store={store} update={update} />}
         {tab === 'g' &&
           (own ? (
@@ -146,6 +153,22 @@ function Tag({ offer, children }) {
   );
 }
 
+const samplePic = (person) => SAMPLE_AVATARS.find((a) => a.name === person.icon)?.src;
+
+/* Who made the request or sent the invitation: profile picture and name */
+function Person({ name, pic }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="grid size-11 shrink-0 items-center justify-items-center overflow-hidden rounded-full border border-jet/25 bg-pale text-jet xl:size-14">
+        <Avatar src={pic} />
+      </span>
+      <span className="min-w-0 font-label text-[15px] leading-[1.3] font-semibold wrap-anywhere text-jet xl:text-[18px]">
+        {name}
+      </span>
+    </div>
+  );
+}
+
 function Unavailable({ text, to, label }) {
   return (
     <section className="grid shrink-0 grow animate-[0.25s_ease_1_both_in] content-center justify-center justify-items-center gap-4.5 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] text-center text-[clamp(18px,1.8vw,26px)] shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] motion-reduce:animate-none xl:p-[clamp(28px,3vw,48px)]">
@@ -162,30 +185,31 @@ function Unavailable({ text, to, label }) {
 
 const CATEGORIES = ['All', 'Phone', 'Laptop', 'Audio', 'Clothing'];
 
-function PublicGroups({ groups, refreshed, onRefresh }) {
+function PublicGroups({ groups, onRefresh }) {
   const [text, setText] = useState('');
   const [cat, setCat] = useState('All');
-  const [busy, setBusy] = useState(false);
   const { search } = useLocation();
   const mine = ownPublicRequest();
+  const me = getProfile();
   const match = (name, c) => name.toLowerCase().includes(text.toLowerCase()) && (cat === 'All' || c === cat);
   const list = groups.filter((g) => g.vis === 'Public' && match(g.product, g.cat));
-  const showMine = mine && match(mine.name, mine.cat);
-
+  /* real requests from other members */
+  const [real, setReal] = useState([]);
+  const load = useCallback(async () => {
+    const { data } = await listPublicRequests(currentUserId());
+    if (data) setReal(data);
+  }, []);
   useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => {
-      setBusy(false);
-      onRefresh();
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+    load();
+  }, [load]);
+  const others = real.filter((r) => match(r.name, r.cat));
+  const showMine = mine && match(mine.name, mine.cat);
 
   return (
     <>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <input
-          className="w-full rounded-[14px] border border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke xl:px-4.5 xl:py-3.75 xl:text-[16px]"
+          className="w-full min-w-0 rounded-[14px] border border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke xl:px-4.5 xl:py-3.75 xl:text-[16px]"
           type="search"
           aria-label="Search products"
           placeholder="Search products"
@@ -193,45 +217,21 @@ function PublicGroups({ groups, refreshed, onRefresh }) {
           onChange={(e) => setText(e.target.value)}
           style={{ flex: 1, width: 'auto' }}
         />
-        <select
-          className="w-full rounded-[14px] border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke xl:px-4.5 xl:py-3.75 xl:text-[16px]"
-          aria-label="Category"
-          value={cat}
-          onChange={(e) => setCat(e.target.value)}
-          style={{ width: 'auto' }}
-        >
-          {CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        <Select label="Category" options={CATEGORIES} value={cat} onChange={setCat} className="w-36 xl:w-48" />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
-        <button
-          type="button"
-          className="group/refresh inline-flex cursor-pointer items-center gap-1.75 rounded-full border border-white bg-transparent px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-white! hover:bg-white! hover:text-jet! disabled:cursor-default disabled:opacity-50 aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white"
-          data-spin={busy ? '' : undefined}
-          disabled={busy}
-          title="Refresh requests"
-          aria-label="Refresh requests"
-          onClick={() => setBusy(true)}
-        >
-          <svg
-            className="size-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round] group-data-spin/refresh:animate-[0.7s_linear_infinite_none_spin] motion-reduce:group-data-spin/refresh:animate-none"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
-          </svg>
-          Refresh
-        </button>
-        <span className="text-[12px] text-white" role="status">
-          {refreshed ? 'Sample list refreshed.' : ''}
-        </span>
+        <RefreshButton
+          label="Refresh requests"
+          onRefresh={() => {
+            onRefresh();
+            load();
+          }}
+        />
       </div>
       <div className="flex shrink-0 grow grid-cols-[repeat(auto-fill,minmax(260px,1fr))] flex-wrap gap-3">
         {showMine && (
           <section className={cardStyle}>
-            <Tag>Your request</Tag>
+            <Person name={me.name || 'You'} pic={me.pic} />
             <h3 className={nameStyle}>{mine.name}</h3>
             <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[18px]">
               {mine.more || mine.pri.join(', ')}
@@ -244,11 +244,26 @@ function PublicGroups({ groups, refreshed, onRefresh }) {
             </Link>
           </section>
         )}
+        {others.map((r) => (
+          <section key={r.rid} className={cardStyle}>
+            <Person name="A Veyzo member" />
+            <h3 className={nameStyle}>{r.name}</h3>
+            <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[18px]">
+              {budgetOf(r)}
+              <br />
+              {r.pri.join(', ') || r.more}
+            </p>
+            <Link
+              className="mt-auto cursor-pointer self-end justify-self-start rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
+              to={`/r/${r.share}`}
+            >
+              View request
+            </Link>
+          </section>
+        ))}
         {list.map((g) => (
           <section key={g.id} className={cardStyle}>
-            <div className="flex flex-wrap items-center gap-2">
-              <Tag>Temporary · Public</Tag>
-            </div>
+            <Person name={g.by.name} pic={samplePic(g.by)} />
             <h3 className={nameStyle}>{g.product}</h3>
             <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[18px]">
               {g.budget}
@@ -263,7 +278,7 @@ function PublicGroups({ groups, refreshed, onRefresh }) {
             </Link>
           </section>
         ))}
-        {!list.length && (
+        {!list.length && !others.length && !showMine && (
           <p className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
             No public requests match your search.
           </p>
@@ -287,7 +302,8 @@ function Invitations({ store, update }) {
         const g = GROUPS.find((x) => x.id === invite.id);
         const state = inviteState(store, invite);
         return (
-          <section key={invite.id} className={cardStyle}>
+          <section key={invite.id} className={`${cardStyle} grid-rows-[repeat(5,auto)_1fr]!`}>
+            <Person name={g.by.name} pic={samplePic(g.by)} />
             <Tag offer={state !== 'Accepted'}>{state}</Tag>
             <h3 className="my-0 font-display text-[27px] leading-[1.05] font-semibold tracking-normal text-balance whitespace-normal text-jet xl:text-[clamp(32px,3vw,48px)]">
               {g.product}

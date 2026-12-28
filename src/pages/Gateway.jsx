@@ -51,15 +51,6 @@ export default function Gateway() {
           />
         </section>
         <MyQueries />
-        {preview && (
-          <div
-            className="mx-auto mt-5 rounded-[12px] border border-line bg-white px-3.75 py-2.75 text-center text-[11px] text-muted md:mt-[clamp(8px,1.4vh,18px)] md:w-full md:py-1.75"
-            role="status"
-          >
-            Preview mode · Authentication is not connected yet. Your choice is available to explore in this frontend
-            prototype.
-          </div>
-        )}
         <p className="mx-auto mt-7.5 mb-0 text-center text-[11px] leading-[1.6] text-muted max-md:mt-5.5 md:mt-[clamp(8px,1.6vh,24px)] md:w-full">
           You can switch between discovering products and sharing experiences whenever you like.
         </p>

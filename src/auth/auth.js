@@ -5,9 +5,9 @@ import { dropRequestOfOthers } from '../lib/storage';
 
 const OFFLINE = 'We could not reach Veyzo. Check your connection and try again.';
 const ENDED = 'Your session has ended. Please sign in again.';
-const CONFIRMED = 'Your email is confirmed. Please sign in.';
-const LINK_FAILED =
-  'This link has expired or was already used. Sign in, and we can send a new one if you need it.';
+const OTHER_BROWSER =
+  'If you were confirming your email, that is done: please sign in. To reset a password, open the link in the same browser you asked from.';
+const LINK_FAILED = 'This link has expired or was already used. Sign in or ask for a new one.';
 const NOT_SET_UP = 'Sign-in is not set up on this copy. Add your .env.local file (see .env.example).';
 
 /* logIn answers with this when the account still waits for its confirmation link */
@@ -21,8 +21,9 @@ const WEAK = {
 
 /* loading: the saved session is still being checked, so nobody knows yet who this is
    hadUser: someone was signed in since the page was opened
+   recovering: they came through a password reset link and still have to choose the new password
    notice:  something the sign-in page should mention, { text, bad } */
-let state = { loading: true, user: null, hadUser: false, notice: null };
+let state = { loading: true, user: null, hadUser: false, recovering: false, notice: null };
 const listeners = new Set();
 
 function set(patch) {
@@ -32,7 +33,13 @@ function set(patch) {
 
 function setUser(user) {
   if (user) dropRequestOfOthers(user.email.toLowerCase());
-  set({ user, loading: false, hadUser: state.hadUser || !!user, notice: user ? null : state.notice });
+  set({
+    user,
+    loading: false,
+    recovering: !!user && state.recovering,
+    hadUser: state.hadUser || !!user,
+    notice: user ? null : state.notice,
+  });
 }
 
 const subscribe = (listener) => {
@@ -40,7 +47,7 @@ const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
-/* For screens: { loading, user, hadUser, notice } */
+/* For screens: { loading, user, hadUser, recovering, notice } */
 export const useAuth = () => useSyncExternalStore(subscribe, () => state);
 
 /* The permanent identity (a UUID). Use this for everything saved in the database. */
@@ -57,6 +64,7 @@ function messageFor(error, otherwise = 'Something went wrong. Please try again.'
   if (error.code === 'user_banned') return 'This account cannot sign in right now.';
   if (error.code === 'weak_password')
     return (error.reasons || []).map((reason) => WEAK[reason]).join(' ') || 'Please choose a stronger password.';
+  if (error.code === 'same_password') return 'That is already your password. Choose a different one.';
   if (error.code === 'email_address_invalid') return 'Please enter a valid email address.';
   if (error.code === 'email_address_not_authorized') return 'We cannot send email to this address yet.';
   if (error.code === 'signup_disabled') return 'New accounts cannot be created right now.';
@@ -96,14 +104,15 @@ export async function startAuth() {
     if (event === 'INITIAL_SESSION') return;
     /* signed out while restoring: the server no longer accepts the saved session */
     if (event === 'SIGNED_OUT' && state.loading) set({ notice: { text: ENDED, bad: true } });
+    if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
     setUser(session?.user ?? null);
   });
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) set({ notice: { text: isOffline(error) ? OFFLINE : ENDED, bad: true } });
-    /* a link opened in another browser confirms the email, but cannot sign in there */
+    /* a link opened in another browser cannot sign in there, though it does confirm the email */
     if (confirmed) {
-      if (!data.session) set({ notice: { text: CONFIRMED, bad: false } });
+      if (!data.session) set({ notice: { text: OTHER_BROWSER, bad: false } });
       if (window.location.search) window.history.replaceState(null, '', home() + window.location.hash);
     }
     setUser(data.session?.user ?? null);
@@ -148,6 +157,47 @@ export async function resendConfirmation(email) {
   if (!supabase) return NOT_SET_UP;
   try {
     const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: home() } });
+    return error ? messageFor(error) : '';
+  } catch {
+    return messageFor({});
+  }
+}
+
+/* Sends a link for choosing a new password. Returns what went wrong, or ''.
+   Supabase does not say so when no account has this email. */
+export async function sendReset(email) {
+  if (!supabase) return NOT_SET_UP;
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: home() });
+    return error ? messageFor(error) : '';
+  } catch {
+    return messageFor({});
+  }
+}
+
+/* The last step of a reset. Returns what went wrong, or ''. */
+export async function changePassword(password) {
+  if (!supabase) return NOT_SET_UP;
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return messageFor(error, 'Your password was not changed. Please ask for a new link.');
+    /* whoever knew the old password is signed out everywhere else */
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+    set({ recovering: false });
+    return '';
+  } catch {
+    return messageFor({});
+  }
+}
+
+/* Leaves for Google and comes back signed in. Returns what went wrong, or ''.
+   Turn it on in Supabase first, then set VITE_GOOGLE_SIGN_IN=true in .env.local. */
+export async function continueWithGoogle() {
+  if (!supabase) return NOT_SET_UP;
+  if (import.meta.env.VITE_GOOGLE_SIGN_IN !== 'true')
+    return 'Google sign-in is not switched on yet. Please use your email and password.';
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() } });
     return error ? messageFor(error) : '';
   } catch {
     return messageFor({});

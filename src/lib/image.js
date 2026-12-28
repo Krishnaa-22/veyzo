@@ -46,3 +46,26 @@ export const shrinkPhoto = (file) =>
     },
     0.75,
   );
+
+/* Loads a picture from its address. Rejects if it is not a readable image. */
+export function openPhoto(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => (img.naturalWidth ? resolve(img) : reject(new Error('not an image')));
+    img.onerror = () => reject(new Error('not an image'));
+    img.src = src;
+  });
+}
+
+/* Product photo: the chosen square of an opened picture, at most 1200 pixels wide. Gives the address of the new picture. */
+export function cropPhoto(img, left, top, side) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.max(1, Math.min(1200, Math.round(side)));
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(img, left, top, side, side, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(URL.createObjectURL(blob)), 'image/jpeg', 0.9);
+  });
+}

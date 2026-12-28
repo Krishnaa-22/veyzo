@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import productVideo from '../assets/veyzo-product-universe.mp4';
-import { UNCONFIRMED, logIn, register as createAccount, resendConfirmation, useAuth } from '../auth/auth';
+import {
+  UNCONFIRMED,
+  changePassword,
+  continueWithGoogle,
+  logIn,
+  logOut,
+  register as createAccount,
+  resendConfirmation,
+  sendReset,
+  useAuth,
+} from '../auth/auth';
 import { usePage } from '../lib/usePage';
 
 export default function SignIn() {
   usePage('signin', 'Veyzo — Sign in');
-  const { user } = useAuth();
+  const { user, recovering } = useAuth();
   const { state } = useLocation();
-  if (user) return <Navigate to={state?.from || '/gateway'} replace />;
+  if (user && !recovering) return <Navigate to={state?.from || '/gateway'} replace />;
   return (
     <>
       <SignInBar />
       <main className="mx-auto grid min-h-[100dvh] w-[calc(100%_-_2*var(--spacing-edge))] shrink-0 grow grid-cols-[minmax(0px,1.15fr)_minmax(380px,0.85fr)] items-stretch gap-7 pt-19 pb-edge max-2xl:grid-cols-[1fr] max-2xl:gap-5 max-sm:gap-4 2xl:grid-cols-[minmax(0px,1.25fr)_minmax(400px,1fr)]">
         <Experience />
-        <AuthPanel />
+        <AuthPanel key={recovering} recovering={recovering} />
       </main>
     </>
   );
@@ -194,10 +204,10 @@ function Experience() {
   );
 }
 
-/* Right side: sign in, create an account, wait for the confirmation email, or reset a password. All stay on the page,
+/* Right side: sign in, create an account, wait for the confirmation email, reset a password or choose a new one. All stay on the page,
    so what you typed in one is still there when you come back to it. */
-function AuthPanel() {
-  const [view, setView] = useState('login');
+function AuthPanel({ recovering }) {
+  const [view, setView] = useState(recovering ? 'newPassword' : 'login');
   const [message, setMessage] = useState(); // undefined until this page has something to say itself
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState({ email: '', isNew: false }); // who the "Check your inbox" view is about
@@ -268,16 +278,38 @@ function AuthPanel() {
     else say('If this address is waiting for confirmation, a new link is on its way.');
   }
 
-  function recover(e) {
+  async function recover(e) {
     e.preventDefault();
+    if (busy) return;
     const { email } = e.target.elements;
     if (!email.value.trim() || !email.checkValidity())
       return refuse('Please enter a valid email address tied to your account.');
-    say('Recovery request prepared for ' + email.value.trim() + '. Email delivery requires backend integration.');
+    setMessage(null);
+    setBusy(true);
+    const problem = await sendReset(email.value.trim());
+    setBusy(false);
+    if (problem) refuse(problem);
+    else say('If this address has an account, a reset link is on its way. Open it in this same browser.');
   }
 
-  const google = (action) => () =>
-    say(`Google ${action} is a frontend placeholder. Connect your OAuth provider in the backend to activate it.`);
+  /* the page moves on by itself once the password is changed */
+  async function choosePassword(e) {
+    e.preventDefault();
+    if (busy) return;
+    const { password, confirm } = e.target.elements;
+    if (password.value.length < 8) return refuse('Password must be at least 8 characters long.');
+    if (password.value !== confirm.value) return refuse('Passwords do not match. Please check and try again.');
+    setMessage(null);
+    setBusy(true);
+    const problem = await changePassword(password.value);
+    setBusy(false);
+    if (problem) refuse(problem);
+  }
+
+  async function google() {
+    const problem = await continueWithGoogle();
+    if (problem) refuse(problem);
+  }
 
   return (
     <section
@@ -301,7 +333,7 @@ function AuthPanel() {
           title="Welcome back."
           about="Sign in to explore community signals, saved comparisons, and personal product trails."
         >
-          <GoogleButton onClick={google('sign-in')}>Continue with Google</GoogleButton>
+          <GoogleButton onClick={google}>Continue with Google</GoogleButton>
           <Divider />
           <form noValidate onSubmit={login}>
             <Field
@@ -334,7 +366,7 @@ function AuthPanel() {
           title="Create your account."
           about="Start curating trustworthy product notes and comparing real owner outcomes."
         >
-          <GoogleButton onClick={google('registration')}>Sign up with Google</GoogleButton>
+          <GoogleButton onClick={google}>Sign up with Google</GoogleButton>
           <Divider />
           <form noValidate onSubmit={register}>
             <Field
@@ -389,8 +421,8 @@ function AuthPanel() {
               </>
             ) : (
               <>
-                <b className="wrap-anywhere text-jet">{pending.email}</b> is not confirmed yet. Open the link we sent you,
-                or ask for a new one.
+                <b className="wrap-anywhere text-jet">{pending.email}</b> is not confirmed yet. Open the link we sent
+                you, or ask for a new one.
               </>
             )
           }
@@ -407,7 +439,7 @@ function AuthPanel() {
           open={view === 'recovery'}
           eyebrow="Account Recovery"
           title="Reset your password."
-          about="Enter the email associated with your account and we will send recovery instructions once backend auth is connected."
+          about="Enter the email associated with your account and we will send you a link for choosing a new password."
         >
           <form noValidate onSubmit={recover}>
             <Field
@@ -418,16 +450,42 @@ function AuthPanel() {
               autoComplete="email"
               placeholder="you@example.com"
             />
-            <SubmitButton>Send recovery link</SubmitButton>
+            <SubmitButton disabled={busy}>{busy ? 'Sending…' : 'Send recovery link'}</SubmitButton>
           </form>
           <Footer>
             Remembered your password? <FooterLink onClick={() => show('login')}>Return to sign in</FooterLink>
           </Footer>
         </View>
 
-        <p className="mt-4.5 text-center font-label text-[12px] tracking-normal text-muted">
-          Frontend preview · Password reset not connected
-        </p>
+        <View
+          open={view === 'newPassword'}
+          eyebrow="Account Recovery"
+          title="Choose a new password."
+          about="You will stay signed in here. Other devices will be signed out."
+        >
+          <form noValidate onSubmit={choosePassword}>
+            <PasswordField
+              id="new-password"
+              name="password"
+              label="New password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              maxLength={72}
+            />
+            <PasswordField
+              id="new-confirm"
+              name="confirm"
+              label="Confirm new password"
+              autoComplete="new-password"
+              placeholder="Re-enter password"
+              maxLength={72}
+            />
+            <SubmitButton disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</SubmitButton>
+          </form>
+          <Footer>
+            Not now? <FooterLink onClick={logOut}>Cancel and sign out</FooterLink>
+          </Footer>
+        </View>
       </div>
     </section>
   );

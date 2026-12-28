@@ -6,6 +6,7 @@ import Gateway from './pages/Gateway';
 import Discovery from './pages/Discovery';
 import Review from './pages/Review';
 import Account from './pages/Account';
+import SharedRequest from './pages/SharedRequest';
 import RequireAuth from './auth/RequireAuth';
 
 /* A new page starts at the top; Back returns to where you were. */
@@ -25,6 +26,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Welcome />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/r/:share" element={<SharedRequest />} />
         <Route element={<RequireAuth />}>
           <Route path="/gateway" element={<Gateway />} />
           <Route path="/discovery" element={<Discovery />} />

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getProfile } from '../lib/account';
+import { forgetAccount, getProfile } from '../lib/account';
 import Confirm from './Confirm';
+import { forgetQueries } from '../lib/queries';
 import { signOut } from '../lib/storage';
 import { ACCOUNT_ICONS, AccountIcon, Avatar } from './Avatar';
 
@@ -44,6 +45,8 @@ export default function AccountMenu() {
   }, []);
 
   function logOut() {
+    forgetAccount();
+    forgetQueries();
     signOut();
     navigate('/signin');
   }
@@ -83,7 +86,7 @@ export default function AccountMenu() {
         </nav>
       )}
       <Confirm ref={dialog} title="Log out of Veyzo?" yes="Log out" onYes={logOut}>
-        Your profile stays saved in this browser. This is a simulated logout.
+        Your profile and requests stay saved in your account. Community chats are still kept in this browser only.
       </Confirm>
     </div>
   );

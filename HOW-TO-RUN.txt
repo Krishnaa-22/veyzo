@@ -1,50 +1,51 @@
-VEYZO - React and Tailwind CSS version
-======================================
+VEYZO - React, Tailwind CSS and Supabase
+========================================
 
-First, extract the zip: right-click it, choose "Extract All", and open the "veyzo-react" folder.
+FIRST TIME
+----------
+1. Install Node.js (LTS) from https://nodejs.org if you do not have it.
+2. In this folder, open a command window and run:   npm install
+3. If you do not have a .env.local file yet, copy .env.example to .env.local and fill in both values
+   (Supabase dashboard: Project Settings > API Keys).
+4. In Supabase, open SQL Editor and run the files in supabase/migrations ONE BY ONE, in this order.
+   Skip the first one if your project already has a "profiles" table.
+       20261224110000_profiles.sql
+       20261228100000_requests.sql
+       20261228100100_preferences_and_photos.sql
+5. In Supabase, open Authentication > URL Configuration and add the address the app runs on to
+   Redirect URLs, for example:   http://localhost:5173/
+   Without it, confirmation and password reset emails lead to the wrong place.
 
+EVERY TIME
+----------
+   npm run dev                the website opens in your browser
+   npm run dev -- --host      also shows an address your phone can open on the same Wi-Fi
+   npm run build              makes the "dist" folder for a web host
 
-JUST TO LOOK AT IT (nothing to install)
----------------------------------------
-Open the "dist" folder and double-click "index.html".
-Keep the internet on, because the Khand, Inter and Patrick Hand fonts come from Google Fonts.
-
-
-TO CHANGE THE CODE
-------------------
-1. Install Node.js once: go to https://nodejs.org and download the LTS version. Click Next until it finishes.
-2. Open the "veyzo-react" folder (the one with "package.json" in it).
-   Click the address bar at the top of the window, type  cmd  and press Enter.
-   A black window opens.
-3. The first time only, type this and press Enter. It downloads React and Tailwind and needs the internet:
-       npm install
-4. Every time you want to work on it, type:
-       npm run dev
-   The website opens in your browser. When you save a file, the page updates by itself.
-   To stop, press Ctrl + C in the black window.
-5. When you are happy with your changes, type this to refresh the "dist" folder:
-       npm run build
-
-Do not double-click the "index.html" that is outside "dist". It only works with "npm run dev".
-
+Links in emails open on the address where you asked for them. Double-clicking dist/index.html no longer
+works, because sign-in needs a real web address.
 
 WHERE THINGS ARE
 ----------------
-src/pages        one file for each page
-                   Welcome    landing page
-                   SignIn     sign in, create account, forgot password
-                   Gateway    "What brings you here today?" and My Queries
-                   Discovery  Need a Suggestion
-                   Review     Write a Review
-                   Account    profile, settings, notifications
-src/chat         the community chat
-src/components   pieces used on several pages (top bar, account menu, pop-up)
-src/lib          saved data and rules, kept apart from the screens so a mobile app can reuse them later
-src/index.css    the colors, fonts and page backgrounds; the colors are at the top
-src/assets       the smoke picture, the video and the headline font
+src/auth                     who is signed in: sign-in, sign-up, password reset, private pages
+src/lib/supabase.js          the one connection to Supabase
+src/lib/requests.js          the requests table (all database calls for it)
+src/lib/queries.js           My Queries: the copy of your requests in this browser
+src/lib/account.js           profile, photo and preferences
+src/lib/storage.js           small helpers for saving in the browser
+src/lib/communities.js       sample communities and review rules
+src/pages                    one file for each page; SharedRequest is what a shared link opens
+src/chat                     the community chat
+src/components               pieces used on several pages
+supabase/migrations          the database, as SQL
 
+WHAT IS REAL AND WHAT IS NOT
+----------------------------
+Saved in Supabase:       accounts, profile, photo, preferences, requests, share links
+Only in this browser:    community chat, reviews, XP, helpful votes, invitations
+Samples:                 the sample communities, people and reviews; the "AI Summary" is a simple rule
 
 BEFORE GOING PUBLIC
 -------------------
 - The Brigends Expanded headline font is a personal-use demo. Buy its license first.
-- Sign in, the communities and the reviews are still simulated and saved only in the browser, as before.
+- The ten landing page reviews are invented. Replace them with real ones.

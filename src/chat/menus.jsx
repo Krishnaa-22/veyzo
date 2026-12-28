@@ -188,12 +188,12 @@ export function GroupMenu({ store, group, closed, run }) {
       </Item>
       {!closed && (
         <>
-          <Separator>For testing</Separator>
+          {group.own ? <Separator>Your community</Separator> : <Separator>For testing</Separator>}
           <Item icon="reply" onClick={run.simulateReply}>
-            Simulate a reply
+            {group.own ? 'Simulate a reply (testing)' : 'Simulate a reply'}
           </Item>
           <Item icon="clock" onClick={run.askEnd}>
-            Preview closure
+            {group.own ? 'Close community' : 'Preview closure'}
           </Item>
         </>
       )}
@@ -361,7 +361,14 @@ export function ShareCard({ group, text, copied }) {
       <p className="relative mt-0 mb-2 w-full max-w-full overflow-hidden rounded-[6px] border-l-4 border-l-cherry bg-pale px-2.5 py-1.75 text-left text-[12.5px] leading-[1.4] font-normal wrap-anywhere whitespace-normal text-jet">
         {text}
       </p>
-      <p className="my-0 text-[12px] text-muted">{group.vis}. Simulated link: it only works in this browser.</p>
+      <p className="my-0 text-[12px] text-muted">
+        {group.vis}.{' '}
+        {!group.share
+          ? 'Simulated link: it only works in this browser.'
+          : group.vis === 'Invite-only'
+            ? 'This link opens only for you until invitations are ready.'
+            : 'Anyone with this link can see your request, but not this chat.'}
+      </p>
     </>
   );
 }
