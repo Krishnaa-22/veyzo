@@ -2,7 +2,6 @@
    It hands the chat screen its messages in the shape that screen already uses. Older requests, which are only in this browser, do not come here. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentUserId } from '../auth/auth';
-import { summarize } from './chat';
 import { eligibility, rankFor } from './communities';
 import { budgetOf, productKey } from './format';
 import { closeQuery, findQuery } from './queries';
@@ -127,14 +126,25 @@ export function toReview(row, { who, product, shown }) {
   return { ...review, why: eligibility(review) };
 }
 
-/* The verdict on one of your requests so far: { verdict, count }, or null when it could not be loaded */
+/* The verdict on a request so far: { verdict, count, elsewhere, confidence }, or null when it could not be loaded.
+   A simple rule in the database; elsewhere: how many of the reviews come from other communities. */
 export async function verdictOf(share) {
   const { community } = await join(share);
   if (!community) return null;
-  const { data } = await ask(() => supabase.rpc('community_reviews', { community }), FAILED);
-  if (!data) return null;
-  const others = data.map((row) => toReview(row, { who: 'A member' }));
-  return summarize({ reviews: [], others, chat: { here: others.map((r) => ({ rid: r.id })) } }, { id: 'here' });
+  return (await ask(() => supabase.rpc('community_verdict', { community }), FAILED)).data || null;
+}
+
+/* The AI summary: { state, verdict, count, elsewhere, confidence, content, sources }. See supabase/functions/summary.
+   state: ready, few, limit, off (no AI is set up) or failed. Writing a new one takes a moment. */
+export async function summaryOf(share) {
+  const { community } = await join(share);
+  if (!community) return { state: 'failed' };
+  for (let tries = 0; tries < 10; tries += 1) {
+    const { data } = await ask(() => supabase.functions.invoke('summary', { body: { community } }), FAILED);
+    if (data?.state !== 'busy') return data?.state ? data : { state: 'off' };
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+  }
+  return { state: 'failed' };
 }
 
 /* Your own reviews, for the numbers in your account. Returns { data, problem }. */

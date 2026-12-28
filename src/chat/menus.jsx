@@ -1,7 +1,10 @@
 /* What is inside each dropdown of the chat */
+import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
+import { summaryOf } from '../lib/liveChat';
 import {
   EMOJI,
+  LABEL,
   QUICK_REACTIONS,
   authorOf,
   briefOf,
@@ -98,14 +101,99 @@ function Sources({ bubble, list }) {
   );
 }
 
-export function Summary({ bubble, store, group }) {
-  const { verdict, count, supporting, conflicting } = summarize(store, group);
+const PARTS = [
+  ['good', 'What owners like'],
+  ['bad', 'What owners do not like'],
+  ['mixed', 'Where they disagree'],
+  ['use', 'Depends on how it is used'],
+];
+const NO_AI = 'Summary from a simple rule. No AI has run.';
+const ABOUT = {
+  loading: 'The AI is reading the reviews…',
+  failed: 'The AI summary could not be written right now. This one is from a simple rule.',
+  limit: 'There have been enough AI summaries for today. This one is from a simple rule.',
+};
+
+/* What the AI wrote. The numbers say which reviews a point comes from. */
+function Written({ content, sources, noteStyle }) {
+  const used = [...new Set([content.overall, ...PARTS.flatMap(([key]) => content[key])].flatMap((p) => p?.sources || []))]
+    .map((id) => sources.find((r) => r.id === id))
+    .filter(Boolean);
+  const from = (point) =>
+    point.sources
+      .map((id) => used.findIndex((r) => r.id === id) + 1)
+      .filter(Boolean)
+      .map((n) => `[${n}]`)
+      .join(' ');
+  const listStyle = 'mt-1 mb-3 grid gap-1 pl-5';
   return (
     <>
-      <p
-        className={`text-[12px] text-muted ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3'}`}
-      >
-        Summary from a simple rule. No AI has run.
+      {content.overall && (
+        <p className="mt-0 mb-3">
+          {content.overall.text} <small className="text-muted">{from(content.overall)}</small>
+        </p>
+      )}
+      {PARTS.filter(([key]) => content[key].length).map(([key, title]) => (
+        <div key={key}>
+          <b>{title}</b>
+          <ul className={listStyle}>
+            {content[key].map((point) => (
+              <li key={point.text}>
+                {point.text} <small className="text-muted">{from(point)}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {content.missing.length > 0 && (
+        <>
+          <b>Nobody has said yet</b>
+          <ul className={listStyle}>
+            {content.missing.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <b>The reviews behind it</b>
+      <ol className={listStyle + ' text-[13px]'}>
+        {used.map((r) => (
+          <li key={r.id}>
+            {r.by}, used {r.usage}
+            {r.rating ? `, ${r.rating}/5` : ''}: {r.text}
+            {r.text.length >= 160 && '…'}
+          </li>
+        ))}
+      </ol>
+      <p className={noteStyle}>
+        Community contributions, not independently checked. Reviews by people who got it free or were paid are left out.
+      </p>
+    </>
+  );
+}
+
+export function Summary({ bubble, store, group }) {
+  const rule = summarize(store, group);
+  const [ai, setAi] = useState({ state: group.share ? 'loading' : 'off' });
+  useEffect(() => {
+    if (!group.share) return;
+    let here = true;
+    summaryOf(group.share).then((answer) => here && setAi(answer));
+    return () => {
+      here = false;
+    };
+  }, [group.share]);
+  const ready = ai.state === 'ready';
+  /* the database also counts reviews that everyone can find */
+  const verdict = ai.verdict || rule.verdict;
+  const count = ai.count ?? rule.count;
+  const noteStyle = `text-[12px] text-muted ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3'}`;
+  return (
+    <>
+      <p className={noteStyle} role="status">
+        {ready
+          ? `Written by AI from ${count} reviews. It can be wrong, so check the reviews it names.`
+          : ABOUT[ai.state] || NO_AI}
       </p>
       <h2
         className={`font-display font-semibold tracking-normal text-balance whitespace-normal text-jet uppercase ${bubble ? 'my-0' : 'mt-0 mb-2 text-[28px] leading-[1]'}`}
@@ -113,15 +201,28 @@ export function Summary({ bubble, store, group }) {
         {verdict}
       </h2>
       <RequestText bubble={bubble} store={store} group={group} />
-      <b>Supporting (rated 4–5)</b>
-      <Sources bubble={bubble} list={supporting} />
-      <b>Conflicting or mixed (rated 1–3)</b>
-      <Sources bubble={bubble} list={conflicting} />
-      <p
-        className={` ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3 last:mb-0'}`}
-      >
-        {count} eligible owner source(s). Unverified; suggestions, links and questions are excluded.
-      </p>
+      {ready && (
+        <p className={noteStyle}>
+          The verdict follows from the ratings. Confidence: {ai.confidence}, from {count} reviews
+          {ai.elsewhere > 0 && `, ${ai.elsewhere} of them from other communities`}.
+        </p>
+      )}
+      {ready ? (
+        <Written content={ai.content} sources={ai.sources} noteStyle={noteStyle} />
+      ) : (
+        <>
+          <b>Supporting (rated 4–5)</b>
+          <Sources bubble={bubble} list={rule.supporting} />
+          <b>Conflicting or mixed (rated 1–3)</b>
+          <Sources bubble={bubble} list={rule.conflicting} />
+          <p
+            className={` ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3 last:mb-0'}`}
+          >
+            {count} eligible owner source(s){ai.elsewhere > 0 && `, ${ai.elsewhere} from other communities`}. Unverified;
+            suggestions, links and questions are excluded.
+          </p>
+        </>
+      )}
     </>
   );
 }
@@ -366,7 +467,7 @@ export function ReviewDetails({ store, group, m }) {
             <br />
           </>
         )}
-        Status: {r.status}
+        {r.real ? `Label: ${LABEL}. Written by a member, not independently checked.` : 'Status: ' + r.status}
         <br />
         AI evidence: {r.why}
       </p>

@@ -53,7 +53,18 @@ Saved in Supabase:       accounts, profile, photo, preferences, requests, share 
 Only in this browser:    stars, and chats of requests made before there was a database
 Not built yet:           invitations
 Examples on the landing page: one conversation and four verdicts, labelled as examples.
-The "AI Summary" is a simple rule; no AI runs.
+The verdict (RECOMMEND and so on) is a simple rule over the ratings. The words under "AI Summary" come from an AI
+once it is switched on (see below); until then that is a simple rule too.
+
+THE AI SUMMARY
+--------------
+1. Make an API key at one of: Claude (platform.claude.com), OpenAI (platform.openai.com), Gemini (aistudio.google.com,
+   with billing on: without it Google may use the reviews to improve its products). Set a monthly limit there.
+2. In Supabase: Edge Functions > Secrets, add AI_KEY with that key. Never put it in .env.local or in the code.
+3. npx supabase functions deploy summary --use-api
+4. Fill in AI_COMPANY in src/lib/privacy.js.
+Another model of the same company: a second secret, AI_MODEL. Limits per day are in the function request_summary.
+To switch it off, delete AI_KEY.
 
 MODERATING
 ----------

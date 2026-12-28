@@ -9,6 +9,7 @@ import { getProfile } from '../lib/account';
 import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
+import { LABEL } from '../lib/chat';
 import { budgetOf } from '../lib/format';
 import { currentUserId } from '../auth/auth';
 import { usePage } from '../lib/usePage';
@@ -339,7 +340,8 @@ function Experiences() {
           <section key={r.id} className={cardStyle}>
             <Person name={r.mine ? 'You' : r.written_by} pic={r.mine ? getProfile().pic : ''} />
             <h3 className={nameStyle + ' wrap-anywhere'}>{r.product}</h3>
-            <div className="grid gap-1 text-[14px] leading-[1.45] text-muted">
+            <div className="grid justify-items-start gap-1 text-[14px] leading-[1.45] text-muted">
+              <span className="mb-1 rounded-full border border-mist px-2.25 py-0.5 text-[11px] font-semibold">{LABEL}</span>
               <p className="my-0">
                 Used {r.usage}
                 {r.tags.purpose && ' for ' + r.tags.purpose.join(', ')} · {r.rating ? r.rating + '/5' : 'no rating'}

@@ -3,6 +3,9 @@
 /* Where people can write about their data, for example 'privacy@yourdomain.in'. Fill this in before going public. */
 export const CONTACT = '';
 
+/* The company whose AI writes the summaries, for example 'OpenAI'. Fill this in when the AI is switched on. */
+export const AI_COMPANY = '';
+
 export const UPDATED = '28 December 2026';
 
 /* [title, [points]] */
@@ -41,6 +44,7 @@ export const PRIVACY = [
     'Who helps us store it',
     [
       'Supabase runs our database, sign-in and photo storage. Its servers may be outside India.',
+      `${AI_COMPANY || 'An AI company'} writes the AI summaries. When a member opens a summary, we send it the product, the budget, the priorities of the request and the words and details of the reviews that count, without names or accounts. That includes reviews that only your community can read. So do not write anything private in a review.`,
       'Google handles sign-in if you choose it. Our pages also load their lettering from Google Fonts, so Google sees your internet address when you open Veyzo.',
     ],
   ],

@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { displayName } from '../lib/account';
-import { authorOf, briefOf, clockOf, dayOf, findReview, isOwnerReview, rankOf, textOf, toneOf } from '../lib/chat';
+import { LABEL, authorOf, briefOf, clockOf, dayOf, findReview, isOwnerReview, rankOf, textOf, toneOf } from '../lib/chat';
 import ChatIcon from './ChatIcon';
 
 const noteStyle =
@@ -151,6 +151,11 @@ export default function Message({
                 data-offer={flag(!owner)}
               >
                 {kind}
+              </span>
+            )}
+            {owner && review.real && (
+              <span className="my-0.75 mr-6 inline-block rounded-full border border-mist px-2 py-px text-[11px] font-semibold text-muted group-data-me/msg:border-smoke group-data-me/msg:text-mist">
+                {LABEL}
               </span>
             )}
             {owner && (

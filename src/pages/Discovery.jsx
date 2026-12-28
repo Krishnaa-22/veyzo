@@ -753,14 +753,14 @@ function Community({ s, img, search, onRestart }) {
         </p>
       </section>
       <section className="mt-3 grid shrink-0 grow content-start gap-4.5 rounded-[32px] bg-jet p-[clamp(18px,4vw,30px)] text-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] xl:mt-0 xl:gap-6 xl:p-[clamp(28px,3vw,48px)] xl:text-[18px] xl:leading-[1.6]">
-        <p className="my-0 max-w-[75ch] text-[12px] text-mist">Summary from a simple rule. No AI has run.</p>
+        <p className="my-0 max-w-[75ch] text-[12px] text-mist">This verdict is from a simple rule over the ratings. No AI has run.</p>
         <h2 className="my-0 font-display text-[clamp(42px,7vw,68px)] leading-[0.96] font-semibold tracking-normal text-balance whitespace-normal text-white uppercase xl:text-[clamp(44px,5vw,88px)] xl:leading-[0.94]">
           {result?.verdict || 'INSUFFICIENT EVIDENCE'}
         </h2>
         {closed && <b>Final summary</b>}
         <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[clamp(18px,1.6vw,26px)]">
           {result?.count
-            ? `${result.count} owner ${result.count === 1 ? 'review counts' : 'reviews count'} so far. Open the community to read ${result.count === 1 ? 'it' : 'them'}.`
+            ? `${result.count} owner ${result.count === 1 ? 'review counts' : 'reviews count'} so far${result.elsewhere ? `, ${result.elsewhere} of them from other communities` : ''}. Open the community to read more.`
             : 'No owner reviews count yet. Share the link to bring in people who own it.'}
         </p>
       </section>

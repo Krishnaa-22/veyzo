@@ -11,6 +11,9 @@ export const EMOJI =
 /* A message is either plain text, or points to a review with rid */
 export const findReview = (store, rid) =>
   store.reviews.find((r) => r.id === rid) || store.others?.find((r) => r.id === rid);
+/* The only label there is so far. "Evidence supported" and "Transaction verified" need somebody who checks proof. */
+export const LABEL = 'Community contribution';
+
 export const isOwnerReview = (review) => !!review && review.type === 'First-hand review';
 
 export const authorOf = (store, m) => m.who || (m.rid && findReview(store, m.rid)?.who) || 'You';
