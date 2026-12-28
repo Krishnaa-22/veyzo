@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 
-/* A question in the middle of the screen. Open it with ref.current.showModal(). */
+/* A question in the middle of the screen. Open it with ref.current.showModal().
+   Without onYes there is nothing to decide, so it has one button. */
 export default function Confirm({ ref, title, children, yes, onYes }) {
   return createPortal(
     <dialog
@@ -13,19 +14,21 @@ export default function Confirm({ ref, title, children, yes, onYes }) {
       </h2>
       <p className="text-[13px] leading-[1.6]">{children}</p>
       <div className="flex justify-end gap-2">
-        <button
-          className="cursor-pointer rounded-full border border-mist bg-white px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white in-[.page-ask]:xl:px-5.5 in-[.page-ask]:xl:py-3.5 in-[.page-ask]:xl:text-[15px]"
-          type="button"
-          onClick={() => ref.current.close()}
-        >
-          Cancel
-        </button>
+        {onYes && (
+          <button
+            className="cursor-pointer rounded-full border border-mist bg-white px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white in-[.page-ask]:xl:px-5.5 in-[.page-ask]:xl:py-3.5 in-[.page-ask]:xl:text-[15px]"
+            type="button"
+            onClick={() => ref.current.close()}
+          >
+            Cancel
+          </button>
+        )}
         <button
           type="button"
           className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep in-[.page-ask]:xl:px-5.5 in-[.page-ask]:xl:py-3.5 in-[.page-ask]:xl:text-[15px]"
           onClick={() => {
             ref.current.close();
-            onYes();
+            onYes?.();
           }}
         >
           {yes}

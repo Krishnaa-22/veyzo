@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { forgetAccount, getProfile } from '../lib/account';
 import Confirm from './Confirm';
 import { forgetQueries } from '../lib/queries';
+import { askInstall, installWay } from '../lib/install';
 import { signOut } from '../lib/storage';
 import { ACCOUNT_ICONS, AccountIcon, Avatar } from './Avatar';
 
@@ -22,6 +23,7 @@ export default function AccountMenu() {
   const navigate = useNavigate();
   const button = useRef(null);
   const dialog = useRef(null);
+  const steps = useRef(null);
 
   useEffect(() => {
     const click = (e) => {
@@ -35,11 +37,13 @@ export default function AccountMenu() {
     document.addEventListener('click', click);
     document.addEventListener('keydown', key);
     window.addEventListener('veyzo:profile', profileChanged);
+    window.addEventListener('veyzo:install', profileChanged);
     window.addEventListener('veyzo:logout', logout);
     return () => {
       document.removeEventListener('click', click);
       document.removeEventListener('keydown', key);
       window.removeEventListener('veyzo:profile', profileChanged);
+      window.removeEventListener('veyzo:install', profileChanged);
       window.removeEventListener('veyzo:logout', logout);
     };
   }, []);
@@ -50,6 +54,8 @@ export default function AccountMenu() {
     signOut();
     navigate('/signin');
   }
+
+  const install = installWay();
 
   return (
     <div className="pointer-events-auto relative">
@@ -75,6 +81,16 @@ export default function AccountMenu() {
               {label}
             </Link>
           ))}
+          {install && (
+            <button
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[14px] border-0 bg-transparent p-2.5 text-left font-label text-[13px] leading-[normal] font-medium text-jet hover:bg-pale focus-visible:outline-white xs:focus-visible:group-data-chat/topbar:outline-cherry"
+              type="button"
+              onClick={() => (install === 'ask' ? askInstall() : steps.current.showModal())}
+            >
+              <AccountIcon path={ACCOUNT_ICONS.install} />
+              Install Veyzo
+            </button>
+          )}
           <button
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-[14px] border-0 bg-transparent p-2.5 text-left font-label text-[13px] leading-[normal] font-medium text-cherry transition-[background,border-color] hover:border-jet hover:bg-pale! focus-visible:outline-white aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white xs:focus-visible:group-data-chat/topbar:outline-cherry in-[.page-ask]:xl:px-5.5 in-[.page-ask]:xl:py-3.5 in-[.page-ask]:xl:text-[15px]"
             type="button"
@@ -87,6 +103,13 @@ export default function AccountMenu() {
       )}
       <Confirm ref={dialog} title="Log out of Veyzo?" yes="Log out" onYes={logOut}>
         Your profile, requests and their chats stay saved in your account.
+      </Confirm>
+      <Confirm ref={steps} title="Install Veyzo" yes="Got it">
+        1. Tap the Share button of your browser.
+        <br />
+        2. Choose “Add to Home Screen”, then “Add”.
+        <br />
+        You sign in once more when you open it from there.
       </Confirm>
     </div>
   );

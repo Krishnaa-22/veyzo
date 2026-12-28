@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import ImageUpload from '../components/ImageUpload';
 import RangeSlider from '../components/RangeSlider';
 import Topbar from '../components/Topbar';
-import { DAY, budgetOf, daysOf, inr } from '../lib/format';
+import { DAY, budgetOf, daysOf, inr, productKey } from '../lib/format';
+import { nameInLink } from '../lib/productLink';
 import { copyText } from '../lib/clipboard';
 import { createQuery, recordQuery, tabRequest } from '../lib/queries';
 import { verdictOf } from '../lib/liveChat';
@@ -295,15 +296,19 @@ function ProductStep({ s, shown, type, set, act, change, img, photo, setPhoto })
   const url = useRef(null);
 
   function identifyLink() {
-    const link = url.current.value.toLowerCase();
-    const match =
-      /^https?:\/\//.test(link) &&
-      NAMES.find((p) => link.includes(p.split(' ').pop() === '5G' ? 'a56' : p.split(' ')[0].toLowerCase()));
-    act(
-      match
-        ? withProduct(s, match, 'Matched by the words in your link. Please confirm.')
-        : { found: 'We could not identify that link. Type the product name above.' },
-    );
+    const found = nameInLink(url.current.value.trim());
+    if (!found)
+      return act({ found: 'This link does not say which product it is. Copy the name from the shop page and type it above.' });
+    /* one of the suggestions is spelled the way the suggestions are */
+    const known = NAMES.find((p) => productKey(p) === productKey(found.name));
+    const next = withProduct(s, known || found.name);
+    act({
+      ...next,
+      cat: known ? next.cat : found.category || next.cat,
+      found: found.vague
+        ? 'The link does not say the exact model. Please add it to the name above.'
+        : 'Read from the words in your link. Please check the name above.',
+    });
   }
 
   function identifyPhoto(picked) {
