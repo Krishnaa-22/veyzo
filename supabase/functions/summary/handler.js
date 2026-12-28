@@ -2,7 +2,7 @@
    who asks, whether they may have it and which reviews count.
 
    The key of the AI company is a secret of the Supabase project, called AI_KEY. Its first letters say whose it is:
-   Claude, OpenAI and Gemini all accept the same kind of request. AI_MODEL picks another model of that company. */
+   Claude, OpenAI, Gemini and Groq all accept the same kind of request. AI_MODEL picks another model of that company. */
 
 const COMPANIES = [
   { starts: ['sk-ant-'], url: 'https://api.anthropic.com/v1/chat/completions', model: 'claude-haiku-5-5' },
@@ -10,6 +10,15 @@ const COMPANIES = [
     starts: ['AIza', 'AQ.'],
     url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     model: 'gemini-3.8-flash',
+  },
+  {
+    starts: ['gsk_'],
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'openai/gpt-oss-120b',
+    /* the free plan takes 8,000 tokens a minute, question and answer together: fewer and shorter reviews then */
+    answer: 2800,
+    room: 9000,
+    words: 600,
   },
   { starts: ['sk-'], url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-6-luna' },
 ];
@@ -99,6 +108,15 @@ function budget({ budget_mode, budget_min, budget_max }) {
   return budget_mode === 'max' ? `up to ${budget_max} rupees` : `${budget_min} to ${budget_max} rupees`;
 }
 
+/* The reviews that fit. They come in the order of their random ids, so nobody picks which ones are left out. */
+function fitting(material, { room, words = 1200 }) {
+  const reviews = material.reviews.map((r) => ({ ...r, body: r.body.slice(0, words) }));
+  if (!room) return { ...material, reviews };
+  let left = room;
+  const size = (r) => new TextEncoder().encode(JSON.stringify([r.variant, r.features, r.tags, r.body, later(r)])).length + 160;
+  return { ...material, reviews: reviews.filter((r) => (left >= size(r) ? ((left -= size(r)), true) : false)) };
+}
+
 async function askAI(material, key, company, model) {
   const body = {
     asks_about: { product: material.product, category: material.category, version: material.variant, budget: budget(material), needs: material.needs },
@@ -110,7 +128,7 @@ async function askAI(material, key, company, model) {
       rating_out_of_5: r.given === undefined ? r.rating : r.given,
       features: r.features,
       ...r.tags,
-      text: r.body.slice(0, 1200),
+      text: r.body,
       ...(r.later?.length ? { later: later(r) } : {}),
     })),
   };
@@ -120,7 +138,7 @@ async function askAI(material, key, company, model) {
     signal: AbortSignal.timeout(60000),
     body: JSON.stringify({
       model,
-      max_completion_tokens: 6000,
+      max_completion_tokens: company.answer || 6000,
       reasoning_effort: 'low',
       response_format: { type: 'json_object' },
       messages: [
@@ -168,11 +186,14 @@ export async function handle(request, env) {
     const first = await rpc('request_summary', { community }, asPerson);
     if (first.state !== 'write') return say(first);
     job = first.job;
-    const content = check(await askAI(first.material, key, company, model), first.material);
+    const material = fitting(first.material, company);
+    const content = check(await askAI(material, key, company, model), material);
     if (!content) throw new Error('Nothing in the answer of the AI could be traced to a review');
+    /* how many it was given, so that the app can say so when it was not all of them */
+    content.read = material.reviews.length;
     await rpc('finish_summary', { job, content, model }, server);
     job = null;
-    const { job: again, material, ...ready } = await rpc('request_summary', { community }, asPerson);
+    const { job: again, material: unused, ...ready } = await rpc('request_summary', { community }, asPerson);
     /* a review arrived meanwhile: the next time it is opened a new one is written */
     if (again) await rpc('finish_summary', { job: again }, server);
     return say(again ? { ...ready, state: 'busy' } : ready);

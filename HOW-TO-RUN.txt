@@ -60,11 +60,13 @@ once it is switched on (see below); until then that is a simple rule too.
 
 THE AI SUMMARY
 --------------
-1. Make an API key at one of: Claude (platform.claude.com), OpenAI (platform.openai.com), Gemini (aistudio.google.com,
+1. Make an API key at one of: Groq (console.groq.com, has a free plan), Claude (platform.claude.com), OpenAI (platform.openai.com), Gemini (aistudio.google.com,
    with billing on: without it Google may use the reviews to improve its products). Set a monthly limit there.
 2. In Supabase: Edge Functions > Secrets, add AI_KEY with that key. Never put it in .env.local or in the code.
 3. npx supabase functions deploy summary --use-api
-4. Fill in AI_COMPANY in src/lib/privacy.js.
+4. AI_COMPANY in src/lib/privacy.js has to name the same company (now Groq).
+Groq's free plan is small: it gets fewer and shorter reviews, and the summary says so. In its console, under
+Data Controls, switch on Zero Data Retention.
 Another model of the same company: a second secret, AI_MODEL. Limits per day are in the function request_summary.
 To switch it off, delete AI_KEY.
 

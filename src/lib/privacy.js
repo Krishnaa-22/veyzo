@@ -4,7 +4,7 @@
 export const CONTACT = '';
 
 /* The company whose AI writes the summaries, for example 'OpenAI'. Fill this in when the AI is switched on. */
-export const AI_COMPANY = '';
+export const AI_COMPANY = 'Groq';
 
 export const UPDATED = '28 December 2026';
 

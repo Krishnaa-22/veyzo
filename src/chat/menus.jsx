@@ -196,7 +196,7 @@ export function Summary({ bubble, store, group }) {
     <>
       <p className={noteStyle} role="status">
         {ready
-          ? `Written by AI from ${count} reviews. It can be wrong, so check the reviews it names.`
+          ? `Written by AI from ${ai.content.read < count ? `${ai.content.read} of the ${count}` : count} reviews. It can be wrong, so check the reviews it names.`
           : ABOUT[ai.state] || NO_AI}
       </p>
       <h2
