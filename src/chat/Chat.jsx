@@ -641,7 +641,13 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     invite: () => <Invite group={group} />,
     askEnd: () => <Ask text={TITLES.askEnd} yes="Close group" onYes={run.end} onCancel={() => closeMenu(true)} />,
     askDelete: () => (
-      <Ask text={TITLES.askDelete} yes="Delete" onYes={() => run.remove(menu.id)} onCancel={() => closeMenu(true)} />
+      <Ask
+        text={
+          findReview(store, picked?.rid)?.real
+            ? 'Delete this review completely? It goes from every community and from Experiences, with its votes and XP. This cannot be undone.'
+            : TITLES.askDelete
+        }
+        yes="Delete" onYes={() => run.remove(menu.id)} onCancel={() => closeMenu(true)} />
     ),
   };
 

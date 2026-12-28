@@ -7,20 +7,22 @@ FIRST TIME
 2. In this folder, open a command window and run:   npm install
 3. If you do not have a .env.local file yet, copy .env.example to .env.local and fill in both values
    (Supabase dashboard: Project Settings > API Keys).
-4. In Supabase, open SQL Editor and run the files in supabase/migrations ONE BY ONE, in this order.
-   Skip the first one if your project already has a "profiles" table.
-       20261224110000_profiles.sql
-       20261228100000_requests.sql
-       20261228100100_preferences_and_photos.sql
-       20261228110000_requests_hardening.sql
-       20261228140000_request_limits.sql
-       20261228150000_communities_and_messages.sql
-       20261228160000_reviews.sql
-       20261228170000_moderation_and_reactions.sql
-       20261228180000_chat_photos.sql
+4. Bring the database up to date:   npx supabase db push --remote
+   (the first time: npx supabase login, then npx supabase link)
 5. In Supabase, open Authentication > URL Configuration and add the address the app runs on to
    Redirect URLs, for example:   http://localhost:5173/
    Without it, confirmation and password reset emails lead to the wrong place.
+
+PUTTING IT ONLINE (Cloudflare Pages)
+------------------------------------
+1. Cloudflare dashboard: Workers & Pages > Create > Pages > Connect to Git, and pick this repository.
+2. Production branch: the one with the finished work. Build command: npm run build. Output directory: dist.
+3. Environment variables: VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, the same as in .env.local.
+   Only these two. A secret key never belongs here.
+4. Supabase: Authentication > URL Configuration. Site URL: the new address. Redirect URLs: add the new address with
+   a / at the end, and keep http://localhost:5173/ for working on it.
+5. Try it: sign up, confirm by email, reset the password, open a shared link signed out, send a photo.
+public/_headers holds the safety rules for the browser; the host reads it by itself.
 
 EVERY TIME
 ----------

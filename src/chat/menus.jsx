@@ -351,10 +351,12 @@ export function MessageMenu({ store, m, closed, run }) {
           <Item icon="edit" onClick={() => run.edit(m.id)}>
             Edit
           </Item>
-          <Item icon="del" red onClick={() => run.askDelete(m.id)}>
-            Delete
-          </Item>
         </>
+      )}
+      {mine && (!closed || review?.real) && (
+        <Item icon="del" red onClick={() => run.askDelete(m.id)}>
+          {review?.real ? 'Delete review' : 'Delete'}
+        </Item>
       )}
       {!mine && (
         <Item icon="flag" red onClick={() => run.report(m.id)}>

@@ -60,7 +60,7 @@ export const PRIVACY = [
     [
       'We keep your data until you delete it or ask us to.',
       'Deleting a request also deletes its community, with everyone’s messages in it. Photo files from it may stay in storage, where members can no longer open them, until we clear them.',
-      'Reviews stay saved with the person who wrote them, even when the message or the community is deleted. Ask us if you want one removed.',
+      'You can delete a review of yours at any time, also after its community has closed. It then goes everywhere. If somebody deletes a community you wrote a review in, the review stays saved for you to use again; ask us if you want such a one removed.',
       'You can delete a message while its community is open. After a community closes, its chat stays readable for its members.',
       'When something is reported, we keep a copy of its words, even if it is deleted later.',
       'Deleting your account removes your profile, photos and requests. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”. They can no longer be found outside those communities.',

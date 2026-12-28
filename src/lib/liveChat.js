@@ -144,7 +144,11 @@ export async function summaryOf(share) {
   if (!community) return { state: 'failed' };
   for (let tries = 0; tries < 10; tries += 1) {
     const { data } = await ask(() => supabase.functions.invoke('summary', { body: { community } }), FAILED);
-    if (data?.state !== 'busy') return data?.state ? data : { state: 'off' };
+    if (data?.state !== 'busy') {
+      const answer = data?.state ? data : { state: 'off' };
+      /* without an AI the verdict comes straight from the database */
+      return answer.verdict ? answer : { ...(await verdictOf(share)), ...answer };
+    }
     await new Promise((resolve) => setTimeout(resolve, 4000));
   }
   return { state: 'failed' };
@@ -623,7 +627,18 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       return problem || (data ? '' : CLOSED);
     },
     async remove(id) {
-      const photo = now.current.rows.find((r) => r.id === id)?.photo_path;
+      const row = now.current.rows.find((r) => r.id === id);
+      /* a review goes completely, wherever it is shown */
+      if (row?.experience_id) {
+        const { data: gone, problem: wrong } = await ask(
+          () => supabase.rpc('delete_review', { review: row.experience_id }),
+          NOT_CHANGED,
+        );
+        if (gone?.length) ask(() => photos().remove(gone), '');
+        await refresh();
+        return wrong || (gone ? '' : NOT_CHANGED);
+      }
+      const photo = row?.photo_path;
       const { data, problem } = await ask(() => supabase.rpc('delete_message', { message_id: id }), NOT_CHANGED);
       if (data) discard(photo);
       await refresh();

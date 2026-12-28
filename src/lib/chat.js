@@ -69,10 +69,16 @@ export const toneOf = (members, name) => TONES[name === 'You' ? 3 : Math.max(0, 
 
 /* The verdict: a simple rule over the owner reviews in this chat. No AI runs. */
 export function summarize(store, group) {
-  const evidence = store.chat[group.id]
-    .filter((m) => m.rid && !m.reported)
-    .map((m) => findReview(store, m.rid))
-    .filter((r) => r && r.why?.startsWith('Eligible'));
+  /* one review for each person: the newest rated one. The database has the same rule. */
+  const people = new Map();
+  for (const m of store.chat[group.id]) {
+    const r = m.rid && !m.reported && findReview(store, m.rid);
+    if (!r || !r.why?.startsWith('Eligible')) continue;
+    /* "Former member" and "A member" can be several people */
+    const who = ['Former member', 'A member'].includes(r.who) ? r.id : r.who || 'You';
+    if (r.rating || !people.get(who)?.rating) people.set(who, r);
+  }
+  const evidence = [...people.values()];
   const rated = evidence.filter((r) => r.rating);
   const average = rated.reduce((sum, r) => sum + +r.rating, 0) / rated.length;
   let verdict = 'CONSIDER';

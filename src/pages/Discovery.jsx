@@ -761,7 +761,9 @@ function Community({ s, img, search, onRestart }) {
         <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal xl:text-[clamp(18px,1.6vw,26px)]">
           {result?.count
             ? `${result.count} owner ${result.count === 1 ? 'review counts' : 'reviews count'} so far${result.elsewhere ? `, ${result.elsewhere} of them from other communities` : ''}. Open the community to read more.`
-            : 'No owner reviews count yet. Share the link to bring in people who own it.'}
+            : s.vis === 'Invite-only'
+              ? 'No owner reviews count yet. Open the community and choose Invite people in its menu.'
+              : 'No owner reviews count yet. Share the link to bring in people who own it.'}
         </p>
       </section>
     </main>
