@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { authorOf, briefOf } from '../lib/chat';
-import { choicesFor } from '../lib/liveChat';
+import { choicesFor, thisPhone } from '../lib/liveChat';
 import ChatIcon from './ChatIcon';
 
 const fieldGrid =
@@ -77,10 +77,12 @@ function Choices({ options }) {
 function ReviewFields({ group, open }) {
   const { product, cat, share } = group;
   const [options, setOptions] = useState([]);
+  const [phone, setPhone] = useState(null);
   useEffect(() => {
     if (!open || !share) return;
     let here = true;
     choicesFor(cat).then((list) => here && setOptions(list));
+    if (cat === 'Phone') thisPhone(share).then((found) => here && setPhone(found));
     return () => {
       here = false;
     };
@@ -121,6 +123,15 @@ function ReviewFields({ group, open }) {
         <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
           <input className="m-0 size-4.5 accent-cherry" type="checkbox" name="publish" />
           Help others: let everyone on Veyzo find this review
+        </label>
+      )}
+      {phone && (
+        <label className="col-span-full flex cursor-pointer items-start gap-2 text-[13px] text-jet">
+          <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="device" value={phone.model} />
+          <span>
+            Show that I'm writing from this phone
+            <span className="block text-muted">Your browser says it is a {phone.name}. Only that name is saved.</span>
+          </span>
         </label>
       )}
     </fieldset>

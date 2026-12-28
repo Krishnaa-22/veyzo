@@ -1,6 +1,19 @@
 import { Fragment } from 'react';
 import { displayName } from '../lib/account';
-import { LABEL, authorOf, briefOf, clockOf, dayOf, findReview, isOwnerReview, rankOf, textOf, toneOf } from '../lib/chat';
+import {
+  LABEL,
+  authorOf,
+  briefOf,
+  clockOf,
+  dayOf,
+  findReview,
+  isOwnerReview,
+  laterText,
+  laterTitle,
+  rankOf,
+  textOf,
+  toneOf,
+} from '../lib/chat';
 import ChatIcon from './ChatIcon';
 
 const noteStyle =
@@ -164,6 +177,9 @@ export default function Message({
                 {review.tags?.purpose && ' for ' + review.tags.purpose.join(', ')} · {review.rating ? review.rating + '/5' : 'no rating'} · {review.xp} of 30 XP
               </small>
             )}
+            {owner && review.sentFrom && (
+              <small className="block text-[12px] text-muted group-data-me/msg:text-mist">Sent from this phone model</small>
+            )}
             {(m.incentive || review?.incentive) && (
               <small className="block text-[12px] font-semibold text-cherry-deep group-data-me/msg:text-white">
                 Got it free or was paid
@@ -207,6 +223,15 @@ export default function Message({
               <RichText text={textOf(store, m)} term={term} />
               {meta && <Meta>{meta}</Meta>}
             </p>
+            {owner &&
+              review.checkins?.map((c) => (
+                <p
+                  key={c.after}
+                  className="mt-1.25 mb-0 border-l-2 border-l-cherry pl-2 text-[13px] leading-[1.4] [clear:both]"
+                >
+                  <b>{laterTitle(c)}:</b> {laterText(c)}
+                </p>
+              ))}
             {m.reported && <p className={noteStyle}>Reported. The moderators will look at it.</p>}
             {reactions.length > 0 && (
               <div className="absolute -bottom-4.75 left-2 flex group-data-me/msg:right-2 group-data-me/msg:left-auto">

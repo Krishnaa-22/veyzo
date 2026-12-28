@@ -35,6 +35,8 @@ overall: two short sentences on what the owners say, seen from the needs of the 
 good, bad: what owners liked and disliked.
 mixed: where owners contradict each other. Name both sides, with at least two sources.
 use: differences by what they use it for, how much, who they are, or how long they have had it.
+A review can have "later": what the same owner said months after writing it. It is newer, so where the two differ,
+the later words are what they think now. Say so when it matters, for example that a problem showed up later.
 missing: needs of the person who asks, or their budget, that no review says anything about.
 
 Use only what the reviews say. Every point names all reviews it comes from. If one review says it, write
@@ -45,6 +47,14 @@ sentence of at most 25 words, in simple English.`;
 const LISTS = ['good', 'bad', 'mixed', 'use'];
 const digits = (text) => String(text).match(/\d+/g) || [];
 const tidy = (text) => (typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '');
+
+/* The check-ins of a review, in words */
+const later = (r) =>
+  (r.later || []).map(
+    (c) =>
+      `${c.after} months later: ${c.gone ? 'no longer has it (' + c.gone + ')' : 'happy with it: ' + c.happy}, ` +
+      `would buy it again: ${c.again ? 'yes' : 'no'}. ${c.problems}`,
+  );
 
 /* Keeps only what can be traced: every point has to name real reviews, and may only have numbers that are in them.
    Returns null when nothing useful is left. */
@@ -58,7 +68,7 @@ export function check(answer, material) {
     const known = new Set(about);
     for (const name of from) {
       const r = byName.get(name);
-      for (const n of digits([r.body, r.features, r.variant, r.usage, r.rating, 5].join(' '))) known.add(n);
+      for (const n of digits([r.body, r.features, r.variant, r.usage, r.rating, r.given ?? '', later(r).join(' '), 5].join(' '))) known.add(n);
     }
     /* names like R1 belong in the sources, not in the words */
     if (/\bR\d+\b/.test(text) || digits(text).some((n) => !known.has(n))) return null;
@@ -97,10 +107,11 @@ async function askAI(material, key, company, model) {
       name: 'R' + (i + 1),
       version: r.variant,
       used: r.usage,
-      rating_out_of_5: r.rating,
+      rating_out_of_5: r.given === undefined ? r.rating : r.given,
       features: r.features,
       ...r.tags,
       text: r.body.slice(0, 1200),
+      ...(r.later?.length ? { later: later(r) } : {}),
     })),
   };
   const response = await fetch(company.url, {

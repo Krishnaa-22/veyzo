@@ -14,6 +14,17 @@ export const findReview = (store, rid) =>
 /* The only label there is so far. "Evidence supported" and "Transaction verified" need somebody who checks proof. */
 export const LABEL = 'Community contribution';
 
+/* What an owner said when they came back, in one line */
+const GONE = { broke: 'It broke', returned: 'Returned it', sold: 'Sold it', lost: 'Lost it', other: 'No longer has it' };
+const HAPPY = { yes: 'Still happy', mostly: 'Mostly happy', no: 'Not happy any more' };
+export const laterTitle = ({ after }) =>
+  after % 12 === 0 ? (after === 12 ? '1 year later' : after / 12 + ' years later') : after + (after === 1 ? ' month later' : ' months later');
+export const laterText = ({ happy, gone, again, problems }) =>
+  `${gone ? GONE[gone] : HAPPY[happy]}. ${again ? 'Would buy it again.' : 'Would not buy it again.'}${problems ? ' ' + problems : ''}`;
+
+/* What counts is the rating with the newest check-in taken into account */
+const ratingOf = (r) => r.now ?? r.rating;
+
 export const isOwnerReview = (review) => !!review && review.type === 'First-hand review';
 
 export const authorOf = (store, m) => m.who || (m.rid && findReview(store, m.rid)?.who) || 'You';
@@ -76,11 +87,11 @@ export function summarize(store, group) {
     if (!r || !r.why?.startsWith('Eligible')) continue;
     /* "Former member" and "A member" can be several people */
     const who = ['Former member', 'A member'].includes(r.who) ? r.id : r.who || 'You';
-    if (r.rating || !people.get(who)?.rating) people.set(who, r);
+    if (ratingOf(r) || !ratingOf(people.get(who) || {})) people.set(who, r);
   }
   const evidence = [...people.values()];
-  const rated = evidence.filter((r) => r.rating);
-  const average = rated.reduce((sum, r) => sum + +r.rating, 0) / rated.length;
+  const rated = evidence.filter(ratingOf);
+  const average = rated.reduce((sum, r) => sum + +ratingOf(r), 0) / rated.length;
   let verdict = 'CONSIDER';
   if (rated.length < 2) verdict = 'INSUFFICIENT EVIDENCE';
   else if (average >= 4) verdict = 'RECOMMEND';
@@ -88,8 +99,8 @@ export function summarize(store, group) {
   return {
     verdict,
     count: evidence.length,
-    supporting: evidence.filter((r) => r.rating >= 4),
-    conflicting: evidence.filter((r) => r.rating && r.rating < 4),
+    supporting: evidence.filter((r) => ratingOf(r) >= 4),
+    conflicting: evidence.filter((r) => ratingOf(r) && ratingOf(r) < 4),
   };
 }
 

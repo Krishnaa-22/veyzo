@@ -184,7 +184,7 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
           </table>
           <p className="mt-4 mb-0 max-w-[75ch] text-[12px] text-muted">
             Community contributions, not independently checked. Counts public, rated reviews after at least a week of
-            use, one for each owner. Reviews by people who got it free or were paid are left out.
+            use, one for each owner. When an owner has checked in later, that counts more than the first rating. Reviews by people who got it free or were paid are left out.
           </p>
         </section>
       )}

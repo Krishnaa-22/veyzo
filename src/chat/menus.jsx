@@ -12,6 +12,8 @@ import {
   findReview,
   isMine,
   isOwnerReview,
+  laterText,
+  laterTitle,
   membersOf,
   rankOf,
   summarize,
@@ -93,6 +95,7 @@ function Sources({ bubble, list }) {
         list.map((r) => (
           <li key={r.id}>
             {r.who || 'You'}: {r.text}
+            {r.checkins?.length > 0 && ` (${laterTitle(r.checkins.at(-1))}: ${laterText(r.checkins.at(-1))})`}
           </li>
         ))
       ) : (

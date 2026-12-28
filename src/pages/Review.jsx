@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import RefreshButton from '../components/RefreshButton';
 import Select from '../components/Select';
@@ -11,7 +12,7 @@ import { answerInvitation, myInvitations } from '../lib/invitations';
 import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
-import { LABEL } from '../lib/chat';
+import { LABEL, laterText, laterTitle } from '../lib/chat';
 import { budgetOf } from '../lib/format';
 import { currentUserId } from '../auth/auth';
 import { usePage } from '../lib/usePage';
@@ -127,6 +128,7 @@ export default function Review() {
             Invitations{pending ? ` (${pending})` : ''}
           </Tab>
         </nav>
+        {tab !== 'g' && tab !== 'compare' && <CheckIn />}
         {tab === 'temp' && <PublicGroups />}
         {tab === 'find' && <Experiences />}
         {tab === 'compare' && <Compare first={id} second={key} purpose={use} />}
@@ -282,6 +284,10 @@ const smallButton =
   'cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet';
 const ANY = 'Used for anything';
 
+/* How many answers "would you buy it again" needs before it says anything */
+const ENOUGH = 5;
+const chipStyle = 'rounded-full bg-pale px-2.25 py-1 text-[12px] font-semibold text-jet';
+
 /* Published reviews, by product and by what they were used for */
 function Experiences() {
   const [text, setText] = useState('');
@@ -362,6 +368,17 @@ function Experiences() {
             <Person name={r.mine ? 'You' : r.written_by} pic={r.mine ? getProfile().pic : ''} />
             <h3 className={nameStyle + ' wrap-anywhere'}>{r.product}</h3>
             <div className="grid justify-items-start gap-1 text-[14px] leading-[1.45] text-muted">
+              {r.owners_asked >= ENOUGH ? (
+                <p className="mt-0 mb-1 rounded-[14px] bg-[#fbe9ec] px-2.5 py-1 text-[13px] font-semibold text-cherry-deep">
+                  {r.owners_again} of {r.owners_asked} owners would buy it again after 6+ months
+                </p>
+              ) : (
+                r.owners_asked > 0 && (
+                  <p className="mt-0 mb-1 text-[13px]">
+                    Would owners buy it again? Not enough check-ins yet ({r.owners_asked} of {ENOUGH})
+                  </p>
+                )
+              )}
               <span className="mb-1 rounded-full border border-mist px-2.25 py-0.5 text-[11px] font-semibold">{LABEL}</span>
               <p className="my-0">
                 Used {r.usage}
@@ -374,11 +391,26 @@ function Experiences() {
               )}
               {r.features && <p className="my-0 wrap-anywhere">{r.features}</p>}
               {r.incentive && <p className="my-0 font-semibold text-cherry-deep">Got it free or was paid</p>}
+              {r.sent_from && (
+                <details>
+                  <summary className={chipStyle + ' w-fit cursor-pointer'}>Sent from this phone model</summary>
+                  <p className="mt-1.5 mb-0 max-w-[60ch] text-[13px]">
+                    The writer's browser said it was running on a {r.sent_from}. That is a good sign, not proof: it can
+                    be faked, and it does not show who bought the phone.
+                  </p>
+                </details>
+              )}
             </div>
             <div className="grid content-start gap-4.5">
               <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal wrap-anywhere whitespace-pre-line xl:text-[18px]">
                 {r.body}
               </p>
+              {r.checkins.map((c) => (
+                <div key={c.after} className="border-l-2 border-l-cherry pl-3.5">
+                  <p className="my-0 text-[13px] text-muted">{laterTitle(c)}</p>
+                  <p className="my-0 text-[15px] leading-[1.5] wrap-anywhere xl:text-[17px]">{laterText(c)}</p>
+                </div>
+              ))}
               {notes[r.id] ? (
                 <p className="my-0 text-[13px] text-muted" role="status">
                   {notes[r.id]}

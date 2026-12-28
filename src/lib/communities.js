@@ -20,7 +20,9 @@ export function eligibility(review) {
   if (review.status !== 'Published') return 'Not assessed (private draft)';
   if (review.type !== 'First-hand review') return 'Not eligible: not first-hand use';
   if (review.incentive) return 'Not eligible: got it free or was paid';
-  if (review.usage.startsWith('One day') || review.usage === 'Less than a week' || review.text.length < 40)
+  /* a first impression counts once its writer has come back: by then they have had it for a month */
+  const early = (review.usage.startsWith('One day') || review.usage === 'Less than a week') && !review.checkins?.length;
+  if (early || review.text.length < 40)
     return 'Not eligible: needs a week of use and 40+ characters';
   return 'Eligible (a simple rule, no AI has run)';
 }

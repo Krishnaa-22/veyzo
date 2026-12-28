@@ -355,6 +355,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 tags: d.tags,
                 incentive: d.incentive,
                 publish: d.publish,
+                device: d.device,
                 picture: photo,
                 ...link,
               })

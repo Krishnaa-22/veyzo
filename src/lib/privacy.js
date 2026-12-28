@@ -18,6 +18,7 @@ export const PRIVACY = [
       'Your requests: the product, budget, what matters to you, and any note you add.',
       'What you do in communities: messages, reviews, photos, links, prices, reactions, helpful votes and reports.',
       'Details you add to a review, if you want to: what you use the product for, how much, and whether you are, for example, a student. Also whether you got it free or were paid.',
+      'What you answer when we ask you about a product again after 1, 6 and 12 months. And, only if you tick it, that you wrote a review from the phone it is about: we keep the name of the phone, not what your browser sent.',
       'Email addresses you type to invite somebody, until that request or their account is deleted. We do not write to them, and do not tell you whether they have an account.',
       'Your choices, such as whether your first name is shown.',
     ],
@@ -35,7 +36,7 @@ export const PRIVACY = [
     [
       'Only you, in the app: your email address, phone number, city, full name and profile photo.',
       'Members of a community you are in: your messages, reviews, photos and reactions there. They see you as “Member” and four characters, or by your first name if you turn that on in Settings.',
-      'Everyone signed in: your public requests, without your name. Also the reviews you let everyone find, with the same name as in communities but without their photos. They also count when two products are compared. You can take that back at any time.',
+      'Everyone signed in: your public requests, without your name. Also the reviews you let everyone find and your later check-ins on them, with the same name as in communities but without their photos. They also count when two products are compared. You can take that back at any time.',
       'Anyone with the link: a public or link-only request, until 30 days after it closes. They do not need an account to read the request, but they need one to read the chat.',
       'Invite-only requests: you, and the people who accepted your invitation. People you invite see the request before they answer.',
       'The people who run Veyzo can open what is stored when they need to, for example to look at a report or to fix a fault.',
@@ -60,7 +61,7 @@ export const PRIVACY = [
     [
       'We keep your data until you delete it or ask us to.',
       'Deleting a request also deletes its community, with everyone’s messages in it. Photo files from it may stay in storage, where members can no longer open them, until we clear them.',
-      'You can delete a review of yours at any time, also after its community has closed. It then goes everywhere. If somebody deletes a community you wrote a review in, the review stays saved for you to use again; ask us if you want such a one removed.',
+      'You can delete a review of yours at any time, also after its community has closed. It then goes everywhere, with its check-ins. A check-in cannot be changed by itself. If somebody deletes a community you wrote a review in, the review stays saved for you to use again; ask us if you want such a one removed.',
       'You can delete a message while its community is open. After a community closes, its chat stays readable for its members.',
       'When something is reported, we keep a copy of its words, even if it is deleted later.',
       'Deleting your account removes your profile, photos and requests. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”. They can no longer be found outside those communities.',

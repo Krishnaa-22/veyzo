@@ -121,6 +121,11 @@ export function toReview(row, { who, product, shown }) {
     /* true: got it free or was paid. null: written before anybody was asked. */
     incentive: row.incentive ?? null,
     published: !!row.published,
+    /* what they said when they came back: [{ after, happy, again, gone, problems }] */
+    checkins: row.checkins || [],
+    /* the rating with the newest check-in taken into account; the rule is in the database */
+    now: row.rating_now ?? row.rating ?? '',
+    sentFrom: row.sent_from || '',
     text: row.body,
     status: 'Published',
     xp: row.xp,
@@ -224,6 +229,39 @@ export const compareProducts = (first, second, purpose) =>
     () => supabase.rpc('compare_products', { first, second, used_for: purpose || null }),
     'We could not compare these. Check your connection and try again.',
   );
+
+/* Your reviews it is time to come back to: [{ id, product, due }], due in months. Empty when it could not be loaded. */
+export const dueCheckins = async () => (await ask(() => supabase.rpc('due_checkins'), FAILED)).data || [];
+
+/* answer: { again, happy, gone, problems }; happy or gone, never both. Returns what went wrong, or ''. */
+export async function sendCheckin(review, answer) {
+  const { data, problem } = await ask(
+    () => supabase.rpc('check_in', { review, ...answer }),
+    'Your check-in was not sent. Check your connection and try again.',
+  );
+  return problem || (data ? '' : 'This check-in was already answered.');
+}
+
+/* What the browser says the phone is called, or ''. Only Chromium browsers on Android tell. */
+async function deviceModel() {
+  try {
+    const about = navigator.userAgentData;
+    if (!about?.mobile) return '';
+    return ((await about.getHighEntropyValues(['model'])).model || '').trim().slice(0, 80);
+  } catch {
+    return '';
+  }
+}
+
+/* { model, name } when this is the phone the community is about, otherwise null */
+export async function thisPhone(share) {
+  const model = await deviceModel();
+  if (!model) return null;
+  const { community } = await join(share);
+  if (!community) return null;
+  const { data } = await ask(() => supabase.rpc('phone_match', { community, device_model: model }), FAILED);
+  return data ? { model, name: data } : null;
+}
 
 /* Lets everyone find one of your reviews, or takes that back. Returns what went wrong, or ''. */
 export async function setPublished(review, publish) {
@@ -543,7 +581,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, publish, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -563,6 +601,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             options: tags,
             incentive,
             publish,
+            ...(device ? { device_model: device } : {}),
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,
