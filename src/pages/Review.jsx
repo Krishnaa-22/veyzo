@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Compare from '../components/Compare';
 import RefreshButton from '../components/RefreshButton';
 import Select from '../components/Select';
 import Topbar from '../components/Topbar';
@@ -21,14 +22,14 @@ const nameStyle =
 const cardStyle =
   'grid content-start p-[clamp(18px,4vw,30px)] min-w-0 gap-4.5 grow grid-rows-[auto_auto_auto_1fr] rounded-[32px] bg-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] animate-[0.25s_ease_1_both_in] [flex-basis:290px] xl:p-[clamp(28px,3vw,48px)] motion-reduce:animate-none';
 /* Addresses: /review, /review/find, /review/inv, /review/g/own<number> for your own request,
-   /review/g/r<link> for the community of any request */
+   /review/g/r<link> for the community of any request, /review/compare/<product>/<product>/<used for> */
 export default function Review() {
   usePage(
     'review',
     'Write a review · Veyzo',
     'width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content',
   );
-  const [view, id, key] = useParams()['*'].split('/');
+  const [view, id, key, use] = useParams()['*'].split('/');
   const { search } = useLocation();
   const navigate = useNavigate();
   const [store, update, latest] = useStore();
@@ -93,7 +94,7 @@ export default function Review() {
     );
 
   const pending = getPrefs().invites ? (invitations.list || []).filter((i) => i.state === 'pending').length : 0;
-  const tab = ['g', 'inv', 'find'].includes(view) ? view : 'temp';
+  const tab = ['g', 'inv', 'find', 'compare'].includes(view) ? view : 'temp';
 
   return (
     <>
@@ -109,7 +110,7 @@ export default function Review() {
           Share your experience
         </h1>
         <p className="shrink-0 text-[12px] text-mist">
-          {tab === 'find'
+          {tab === 'find' || tab === 'compare'
             ? 'Reviews by people who used it, shown because their writers agreed.'
             : tab === 'inv'
               ? 'Members who invited you to help them decide.'
@@ -119,7 +120,7 @@ export default function Review() {
           <Tab to={'/review/temp' + search} on={tab === 'temp' || tab === 'g'}>
             Community
           </Tab>
-          <Tab to={'/review/find' + search} on={tab === 'find'}>
+          <Tab to={'/review/find' + search} on={tab === 'find' || tab === 'compare'}>
             Experiences
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
@@ -128,6 +129,7 @@ export default function Review() {
         </nav>
         {tab === 'temp' && <PublicGroups />}
         {tab === 'find' && <Experiences />}
+        {tab === 'compare' && <Compare first={id} second={key} purpose={use} />}
         {tab === 'inv' && <Invitations invitations={invitations} reload={loadInvitations} />}
         {tab === 'g' &&
           (share && !opened ? (
@@ -347,6 +349,12 @@ function Experiences() {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
         <RefreshButton label="Refresh reviews" onRefresh={again} />
+        <Link
+          className="rounded-full border border-[#6b6d73] bg-transparent px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-white focus-visible:outline-white"
+          to="/review/compare"
+        >
+          Compare two products
+        </Link>
       </div>
       <div className="flex shrink-0 grow flex-wrap gap-3">
         {found.list.map((r) => (

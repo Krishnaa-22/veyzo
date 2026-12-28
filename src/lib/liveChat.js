@@ -210,6 +210,17 @@ export const findReviews = ({ text, category, purpose }) =>
     'We could not search the reviews. Check your connection and try again.',
   );
 
+/* Products with public reviews: [{ id, name, category, reviews }]. Returns { data, problem }. */
+export const comparableProducts = () =>
+  ask(() => supabase.rpc('comparable_products'), 'We could not load the products. Check your connection and try again.');
+
+/* Two products side by side, by the numbers in the database. Returns { data, problem }. */
+export const compareProducts = (first, second, purpose) =>
+  ask(
+    () => supabase.rpc('compare_products', { first, second, used_for: purpose || null }),
+    'We could not compare these. Check your connection and try again.',
+  );
+
 /* Lets everyone find one of your reviews, or takes that back. Returns what went wrong, or ''. */
 export async function setPublished(review, publish) {
   const { data, problem } = await ask(() => supabase.rpc('set_published', { review, publish }), NOT_CHANGED);

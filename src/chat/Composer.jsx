@@ -120,7 +120,7 @@ function ReviewFields({ group, open }) {
       {share && (
         <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
           <input className="m-0 size-4.5 accent-cherry" type="checkbox" name="publish" />
-          Let everyone on Veyzo find this review
+          Help others: let everyone on Veyzo find this review
         </label>
       )}
     </fieldset>
