@@ -7,7 +7,7 @@ import { SAMPLE_AVATARS } from '../lib/sampleAvatars';
 import { getPrefs, getProfile, loadAccount, savePref, saveProfile } from '../lib/account';
 import { useAuth } from '../auth/auth';
 import { cropSquare } from '../lib/image';
-import { read } from '../lib/storage';
+import { myReviews } from '../lib/liveChat';
 import { usePage } from '../lib/usePage';
 
 const titleStyle =
@@ -460,7 +460,15 @@ function Settings({ notify }) {
   const { search } = useLocation();
   const { user } = useAuth();
   const { profile, problem } = useProfile();
-  const reviews = read('localStorage', 'veyzoReviews', {}).reviews || [];
+  /* the reviews you wrote in real communities; null until they are loaded */
+  const [reviews, setReviews] = useState(null);
+  useEffect(() => {
+    let here = true;
+    myReviews().then(({ data }) => here && data && setReviews(data));
+    return () => {
+      here = false;
+    };
+  }, []);
 
   async function erase() {
     const text = await saveProfile({ name: '', code: '', phone: '', city: '', pic: '' });
@@ -481,8 +489,8 @@ function Settings({ notify }) {
         <Rows
           list={[
             ['Member since', new Date(user.created_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })],
-            ['Contributions', String(reviews.length)],
-            ['XP', String(reviews.reduce((sum, r) => sum + r.xp, 0))],
+            ['Contributions', reviews ? String(reviews.length) : '…'],
+            ['XP', reviews ? String(reviews.reduce((sum, r) => sum + r.xp, 0)) : '…'],
           ]}
         />
       </section>

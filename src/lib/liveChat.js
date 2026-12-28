@@ -2,6 +2,7 @@
    It hands the chat screen its messages in the shape that screen already uses. Sample chats do not come here. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentUserId } from '../auth/auth';
+import { eligibility, rankFor } from './communities';
 import { budgetOf } from './format';
 import { closeQuery, findQuery } from './queries';
 import { endShared } from './requests';
@@ -9,8 +10,14 @@ import { supabase } from './supabase';
 
 const FAILED = 'We could not reach this community. Check your connection and try again.';
 const NOT_SENT = 'Your message was not sent. Check your connection and try again.';
+const NOT_POSTED = 'Your review was not posted. Check your connection and try again.';
 const NOT_CHANGED = 'That was not changed. Check your connection and try again.';
 const CLOSED = 'This group is closed. You can read it but not send messages.';
+/* refusals by the database, by their code */
+const REASONS = {
+  VZ002: 'You already wrote this review. Reuse it from the paperclip.',
+  23505: 'This review is already in this community.',
+};
 
 const VIS_NAME = { public: 'Public', link: 'Link-only', invite: 'Invite-only' };
 const KINDS = { question: 'Question', reply: 'Reply', suggestion: 'Product suggestion' };
@@ -84,15 +91,40 @@ export function namesOf(people, me) {
   );
 }
 
+const nameOf = (id, names) => (id ? names.get(id) || 'A member' : 'Former member');
+
+/* A review as the chat screen knows it. ctx says which communities show it. */
+export function toReview(row, { who, product, shown }) {
+  const review = {
+    id: row.id,
+    real: true,
+    ...(who ? { who } : {}),
+    product: product && product.trim().toLowerCase() === row.product.trim().toLowerCase() ? product : row.product,
+    type: 'First-hand review',
+    variant: row.variant || 'Variant not known',
+    usage: row.usage,
+    rating: row.rating || '',
+    features: row.features,
+    text: row.body,
+    status: 'Published',
+    xp: row.xp,
+    ctx: shown ? ['t:' + shown] : [],
+  };
+  return { ...review, why: eligibility(review) };
+}
+
+/* Your own reviews, for the numbers in your account. Returns { data, problem }. */
+export const myReviews = () => ask(() => supabase.rpc('my_reviews'), FAILED);
+
 /* A row as the chat screen knows it */
 export function toMessage(row, names, me, mark = {}) {
   const mine = !!row.author_id && row.author_id === me;
   return {
     id: row.id,
     at: Date.parse(row.created_at),
-    ...(mine ? {} : { who: row.author_id ? names.get(row.author_id) || 'A member' : 'Former member' }),
-    kind: KINDS[row.kind],
-    text: row.body,
+    ...(mine ? {} : { who: nameOf(row.author_id, names) }),
+    /* a review is not in the message itself: rid says which one it is */
+    ...(row.experience_id ? { rid: row.experience_id } : { kind: KINDS[row.kind] || 'Reply', text: row.body }),
     reply: row.reply_to,
     link: row.link_url || '',
     price: row.price_text || '',
@@ -105,11 +137,13 @@ export function toMessage(row, names, me, mark = {}) {
 }
 
 /* What is wrong with a message before it is sent, or '' */
-export function problemWith({ text, link = '', price = '', when = '' }) {
+export function problemWith({ text, link = '', price = '', when = '', variant = '', features = '' }) {
   if ([...text].length > 2000) return 'A message can have at most 2,000 characters.';
   if (link && !/^https?:\/\//i.test(link)) return 'Use a link that starts with http:// or https://.';
   if (link.length > 500) return 'That link is too long.';
   if (price.length > 60 || when.length > 60) return 'Keep the price and the date under 60 characters.';
+  if (variant.length > 80) return 'Keep the variant under 80 characters.';
+  if (features.length > 200) return 'Keep the feature ratings under 200 characters.';
   return '';
 }
 
@@ -127,7 +161,7 @@ let channels = 0;
    the saved store with this chat filled in. onNew(message) runs when someone else writes. */
 export function useLiveChat(group, saved, update, latestSaved, onNew) {
   const share = group.share || '';
-  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], info: null });
+  const [live, setLive] = useState({ state: 'loading', problem: '', rows: [], people: [], reviews: [], mine: [], info: null });
   const now = useRef(live);
   const community = useRef(group.community || null);
   const tell = useRef(onNew);
@@ -141,7 +175,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
   const refresh = useCallback(async () => {
     const id = community.current;
     if (!id) return;
-    const [messages, people, { info, problem }] = await Promise.all([
+    const [messages, people, reviews, mine, { info, problem }] = await Promise.all([
       ask(
         () =>
           supabase
@@ -153,9 +187,11 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
         FAILED,
       ),
       ask(() => supabase.rpc('community_people', { community: id }), FAILED),
+      ask(() => supabase.rpc('community_reviews', { community: id }), FAILED),
+      myReviews(),
       infoOf(id),
     ]);
-    const failed = messages.problem || people.problem || problem || (info ? '' : FAILED);
+    const failed = messages.problem || people.problem || reviews.problem || mine.problem || problem || (info ? '' : FAILED);
     if (community.current !== id) return;
     /* a chat that is already on screen stays there when one refresh fails */
     if (failed) return change((l) => (l.state === 'ready' ? {} : { state: 'failed', problem: failed }));
@@ -164,6 +200,8 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       problem: '',
       rows: merge(l.rows, messages.data),
       people: people.data,
+      reviews: reviews.data,
+      mine: mine.data,
       info,
     }));
   }, [change]);
@@ -193,8 +231,8 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             const known = now.current.people.some((p) => p.user_id === row.author_id);
             const isNew = eventType === 'INSERT' && !now.current.rows.some((r) => r.id === row.id);
             change((l) => ({ rows: merge(l.rows, [row]) }));
-            /* someone who joined after this chat was opened */
-            if (row.author_id && !known) refresh();
+            /* someone who joined after this chat was opened, or a review: its text is not in the message */
+            if ((row.author_id && !known) || row.kind === 'review') refresh();
             if (isNew && row.author_id !== currentUserId()) tell.current?.(row);
           },
         )
@@ -229,18 +267,33 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       const me = currentUserId();
       const names = namesOf(l.people, me);
       const marks = store.marks?.[group.id] || {};
+      const shown = new Set(l.reviews.map((r) => r.id));
+      const known = new Set([...shown, ...l.mine.map((r) => r.id)]);
       return {
         ...store,
         chat: {
           ...store.chat,
-          [group.id]: l.rows.filter((r) => !marks[r.id]?.hidden).map((r) => toMessage(r, names, me, marks[r.id])),
+          [group.id]: l.rows
+            .filter((r) => !marks[r.id]?.hidden && (!r.experience_id || known.has(r.experience_id)))
+            .map((r) => toMessage(r, names, me, marks[r.id])),
         },
         ends: { ...store.ends, [group.id]: l.info ? endOf(l.info) : group.end },
         muted: { ...store.muted, [group.id]: !!l.info?.muted },
+        /* reviews: yours, wherever you wrote them. others: those of other people in this community */
+        reviews: l.mine.map((r) =>
+          toReview(r, { product: group.product, shown: shown.has(r.id) ? group.id : '' }),
+        ),
+        others: l.reviews
+          .filter((r) => r.author_id !== me)
+          .map((r) => toReview(r, { who: nameOf(r.author_id, names), product: group.product, shown: group.id })),
+        helpful: l.reviews.filter((r) => r.marked_helpful).map((r) => r.id),
+        ranks: Object.fromEntries(
+          l.reviews.filter((r) => r.author_id && r.author_id !== me).map((r) => [names.get(r.author_id), rankFor(r.author_xp)]),
+        ),
         people: { [group.id]: [...[...names.values()].filter((n) => n !== 'You'), 'You'] },
       };
     },
-    [group.id, group.end],
+    [group.id, group.end, group.product],
   );
   const store = useMemo(() => fill(saved, live), [fill, saved, live]);
   const latest = useCallback(() => fill(latestSaved(), now.current), [fill, latestSaved]);
@@ -248,6 +301,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
   if (!share) return null;
 
   const refused = (code, problem) => {
+    if (REASONS[code]) return REASONS[code];
     if (code !== '42501') return problem;
     refresh();
     return CLOSED;
@@ -283,6 +337,42 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       if (problem) return refused(code, problem);
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
+    },
+    async review({ text, variant, usage, rating, features, link, price, when }) {
+      const wrong = problemWith({ text, link, price, when, variant, features });
+      if (wrong) return wrong;
+      const { problem, code } = await ask(
+        () =>
+          supabase.rpc('post_review', {
+            community: community.current,
+            used_for: usage,
+            body: text,
+            variant: variant || '',
+            rating: rating ? +rating : null,
+            features: features || '',
+            link_url: link || null,
+            price_text: price || null,
+            seen_text: when || null,
+          }),
+        NOT_POSTED,
+      );
+      if (problem) return refused(code, problem);
+      await refresh();
+      return '';
+    },
+    async reuse(rid) {
+      const { problem, code } = await ask(
+        () => supabase.rpc('share_review', { review: rid, community: community.current }),
+        NOT_POSTED,
+      );
+      if (problem) return refused(code, problem);
+      await refresh();
+      return '';
+    },
+    async helpful(rid, on) {
+      const { data, problem } = await ask(() => supabase.rpc('set_helpful', { review: rid, helpful: on }), NOT_CHANGED);
+      await refresh();
+      return problem || (data ? '' : NOT_CHANGED);
     },
     async edit(id, text) {
       const wrong = problemWith({ text });

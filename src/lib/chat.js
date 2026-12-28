@@ -10,7 +10,7 @@ export const EMOJI =
 
 /* A message is either plain text, or points to a review with rid */
 export const findReview = (store, rid) =>
-  store.reviews.find((r) => r.id === rid) || SAMPLE_REVIEWS.find((r) => r.id === rid);
+  store.reviews.find((r) => r.id === rid) || store.others?.find((r) => r.id === rid) || SAMPLE_REVIEWS.find((r) => r.id === rid);
 export const isOwnerReview = (review) => !!review && review.type === 'First-hand review';
 
 export const authorOf = (store, m) => m.who || (m.rid && findReview(store, m.rid)?.who) || 'You';
@@ -19,7 +19,11 @@ export const textOf = (store, m) => (m.rid ? findReview(store, m.rid)?.text || '
 export const briefOf = (store, m) =>
   m.deleted ? 'This message was deleted' : textOf(store, m) || (m.img ? 'Photo' : '');
 
-export const rankOf = (store, name) => (name === 'You' ? rankFor(totalXp(store)) : PEOPLE[name]?.[1] || 'Newcomer');
+export const rankOf = (store, name) => {
+  if (name === 'You') return rankFor(totalXp(store));
+  /* a real community never uses the sample people */
+  return (store.people ? store.ranks?.[name] : PEOPLE[name]?.[1]) || 'Newcomer';
+};
 
 export const isClosed = (store, group) => Date.now() >= store.ends[group.id];
 
@@ -66,7 +70,7 @@ export function summarize(store, group) {
   const evidence = store.chat[group.id]
     .filter((m) => m.rid && !m.reported)
     .map((m) => findReview(store, m.rid))
-    .filter((r) => r && (r.who ? r.xp > 0 : r.why.startsWith('Eligible')));
+    .filter((r) => r && (r.who && !r.real ? r.xp > 0 : r.why.startsWith('Eligible')));
   const rated = evidence.filter((r) => r.rating);
   const average = rated.reduce((sum, r) => sum + +r.rating, 0) / rated.length;
   let verdict = 'CONSIDER';

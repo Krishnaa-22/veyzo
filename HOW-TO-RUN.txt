@@ -15,6 +15,7 @@ FIRST TIME
        20261228110000_requests_hardening.sql
        20261228140000_request_limits.sql
        20261228150000_communities_and_messages.sql
+       20261228160000_reviews.sql
 5. In Supabase, open Authentication > URL Configuration and add the address the app runs on to
    Redirect URLs, for example:   http://localhost:5173/
    Without it, confirmation and password reset emails lead to the wrong place.
@@ -46,7 +47,8 @@ supabase/migrations          the database, as SQL
 WHAT IS REAL AND WHAT IS NOT
 ----------------------------
 Saved in Supabase:       accounts, profile, photo, preferences, requests, share links, chats of real requests
-Only in this browser:    sample chats, reviews, XP, helpful votes, invitations, stars, reports
+                         with their reviews, helpful votes and XP
+Only in this browser:    sample chats and what you write there, invitations, stars, reports
 Samples:                 the sample communities, people and reviews; the "AI Summary" is a simple rule
 
 BEFORE GOING PUBLIC

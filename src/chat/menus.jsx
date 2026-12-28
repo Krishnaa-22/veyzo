@@ -244,7 +244,7 @@ export function MessageMenu({ store, m, closed, run }) {
           <Item icon="edit" onClick={() => run.edit(m.id)}>
             Edit
           </Item>
-          {owner && (
+          {owner && !store.people && (
             <Item icon="spark" onClick={() => run.vote(review.id)}>
               Simulate helpful vote
             </Item>
@@ -347,9 +347,9 @@ export function ReviewDetails({ store, group, m }) {
         <br />
         Features: {r.features || 'none'}
         <br />
-        Sample check: {r.who ? 'sample data' : r.status}
+        {r.real ? 'Status' : 'Sample check'}: {r.who && !r.real ? 'sample data' : r.status}
         <br />
-        AI evidence: {r.who ? (r.xp ? 'Eligible (sample)' : 'Not eligible') : r.why}
+        AI evidence: {r.who && !r.real ? (r.xp ? 'Eligible (sample)' : 'Not eligible') : r.why}
       </p>
     </>
   );

@@ -327,6 +327,9 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
   /* what you typed stays in the box until the database has it */
   async function submitLive(target, d, text) {
     const { editing, reply, mode } = draft;
+    const link = { link: d.link?.trim(), price: d.price?.trim(), when: d.when?.trim() };
+    /* only first-hand use is a review; without it, the form posts a suggestion, as it says */
+    const review = mode === 'Review' && d.owned === 'Yes';
     if (sending.current || (!text && !mode)) return;
     if (!text) return say('Write your message first.');
     if (!editing || text !== textOf(latest(), message(editing))) {
@@ -336,7 +339,17 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
       const sent = await ask(
         editing
           ? live.edit(editing, text)
-          : live.send({ text, kind, reply, link: d.link?.trim(), price: d.price?.trim(), when: d.when?.trim() }),
+          : review
+            ? live.review({
+                text,
+                variant: d.variant.trim(),
+                usage: d.usage,
+                rating: d.rating,
+                features: d.features.trim(),
+                ...link,
+              })
+            : live.send({ text, kind, reply, ...link }),
+        review ? 'Review posted in this community.' : '',
       );
       sending.current = false;
       if (!sent || !here.current) return;
@@ -480,12 +493,11 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
   if (live)
     Object.assign(run, {
       photo: choice(() => say('Photos cannot be sent in real communities yet.')),
-      mode: choice((mode) => {
-        if (mode === 'Review') return say('Reviews cannot be posted in real communities yet.');
-        setDraft((d) => ({ ...clearTarget(d), mode }));
-        focusText();
-      }, quiet),
-      reuse: choice(() => say('Reviews cannot be posted in real communities yet.')),
+      reuse: choice((rid) => {
+        toEnd.current = true;
+        return ask(live.reuse(rid), 'Review posted in this community.');
+      }, whileOpen),
+      helpful: choice((rid) => ask(live.helpful(rid, !latest().helpful.includes(rid)))),
       react: choice(() => say('Reactions do not work in real communities yet.')),
       mute: choice(() => ask(live.mute(!muted), muted ? 'Notifications on.' : 'Notifications muted.')),
       report: choice((id) => {
