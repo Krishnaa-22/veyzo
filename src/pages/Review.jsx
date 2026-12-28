@@ -7,7 +7,7 @@ import Chat from '../chat/Chat';
 import { Avatar } from '../components/Avatar';
 import { getProfile } from '../lib/account';
 import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
-import { openRealGroup, shareOf } from '../lib/liveChat';
+import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
 import { budgetOf } from '../lib/format';
 import { currentUserId } from '../auth/auth';
@@ -18,7 +18,7 @@ const nameStyle =
   'whitespace-normal text-balance my-0 text-jet font-display text-[27px] font-semibold leading-[1.05] tracking-normal xl:text-[clamp(40px,4.2vw,72px)] xl:leading-[0.95]';
 const cardStyle =
   'grid content-start p-[clamp(18px,4vw,30px)] min-w-0 gap-4.5 grow grid-rows-[auto_auto_auto_1fr] rounded-[32px] bg-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] animate-[0.25s_ease_1_both_in] [flex-basis:290px] xl:p-[clamp(28px,3vw,48px)] motion-reduce:animate-none';
-/* Addresses: /review, /review/inv, /review/g/own<number> for your own request,
+/* Addresses: /review, /review/find, /review/inv, /review/g/own<number> for your own request,
    /review/g/r<link> for the community of any request */
 export default function Review() {
   usePage(
@@ -81,7 +81,7 @@ export default function Review() {
       </>
     );
 
-  const tab = view === 'g' || view === 'inv' ? view : 'temp';
+  const tab = ['g', 'inv', 'find'].includes(view) ? view : 'temp';
 
   return (
     <>
@@ -97,17 +97,23 @@ export default function Review() {
           Share your experience
         </h1>
         <p className="shrink-0 text-[12px] text-mist">
-          Open requests from other Veyzo members. Pick one you know something about.
+          {tab === 'find'
+            ? 'Reviews by people who used it, shown because their writers agreed.'
+            : 'Open requests from other Veyzo members. Pick one you know something about.'}
         </p>
         <nav className="my-4.5 flex shrink-0 flex-wrap items-center gap-2">
-          <Tab to={'/review/temp' + search} on={tab !== 'inv'}>
+          <Tab to={'/review/temp' + search} on={tab === 'temp' || tab === 'g'}>
             Community
+          </Tab>
+          <Tab to={'/review/find' + search} on={tab === 'find'}>
+            Experiences
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
             Invitations
           </Tab>
         </nav>
         {tab === 'temp' && <PublicGroups />}
+        {tab === 'find' && <Experiences />}
         {tab === 'inv' && <Invitations />}
         {tab === 'g' &&
           (share && !opened ? (
@@ -249,6 +255,130 @@ function PublicGroups() {
         {!others.length && !showMine && (
           <p className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
             {text || cat !== 'All' ? 'No public requests match your search.' : 'No open requests right now. Check again later.'}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+const smallButton =
+  'cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet';
+const ANY = 'Used for anything';
+
+/* Published reviews, by product and by what they were used for */
+function Experiences() {
+  const [text, setText] = useState('');
+  const [cat, setCat] = useState('All');
+  const [purpose, setPurpose] = useState(ANY);
+  const [options, setOptions] = useState([]);
+  const [found, setFound] = useState({ state: 'loading', list: [], problem: '' });
+  const [notes, setNotes] = useState({}); // what happened to a card, by review
+  const category = cat === 'All' ? '' : cat;
+
+  useEffect(() => {
+    let here = true;
+    purposes(category).then((list) => here && setOptions(list));
+    return () => {
+      here = false;
+    };
+  }, [category]);
+
+  const [round, again] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    let here = true;
+    /* waits until you stop typing */
+    const timer = setTimeout(async () => {
+      const { data, problem } = await findReviews({ text, category, purpose: purpose === ANY ? '' : purpose });
+      if (here) setFound({ state: 'ready', list: data || [], problem });
+    }, 250);
+    return () => {
+      here = false;
+      clearTimeout(timer);
+    };
+  }, [text, category, purpose, round]);
+
+  async function act(r) {
+    const problem = await (r.mine ? setPublished(r.id, false) : reportReview(r.id));
+    setNotes((all) => ({
+      ...all,
+      [r.id]: problem || (r.mine ? 'Others can no longer find this.' : 'Reported. The moderators will look at it.'),
+    }));
+  }
+
+  return (
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <input
+          className="w-full min-w-0 rounded-[14px] border border-mist bg-white p-3 font-label text-[14px] leading-[normal] font-normal text-jet hover:border-smoke xl:px-4.5 xl:py-3.75 xl:text-[16px]"
+          type="search"
+          aria-label="Search reviews by product"
+          placeholder="Search products"
+          maxLength={120}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          style={{ flex: '1 1 180px', width: 'auto' }}
+        />
+        <Select
+          label="Category"
+          options={CATEGORIES}
+          value={cat}
+          onChange={(next) => {
+            setCat(next);
+            setPurpose(ANY);
+          }}
+          className="w-36 xl:w-48"
+        />
+        <Select label="Used for" options={[ANY, ...options]} value={purpose} onChange={setPurpose} className="w-52 xl:w-64" />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
+        <RefreshButton label="Refresh reviews" onRefresh={again} />
+      </div>
+      <div className="flex shrink-0 grow flex-wrap gap-3">
+        {found.list.map((r) => (
+          <section key={r.id} className={cardStyle}>
+            <Person name={r.mine ? 'You' : r.written_by} pic={r.mine ? getProfile().pic : ''} />
+            <h3 className={nameStyle + ' wrap-anywhere'}>{r.product}</h3>
+            <div className="grid gap-1 text-[14px] leading-[1.45] text-muted">
+              <p className="my-0">
+                Used {r.usage}
+                {r.tags.purpose && ' for ' + r.tags.purpose.join(', ')} · {r.rating ? r.rating + '/5' : 'no rating'}
+              </p>
+              {(r.variant || r.tags.intensity || r.tags.context) && (
+                <p className="my-0 wrap-anywhere">
+                  {[r.variant, ...(r.tags.intensity || []), ...(r.tags.context || [])].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {r.features && <p className="my-0 wrap-anywhere">{r.features}</p>}
+              {r.incentive && <p className="my-0 font-semibold text-cherry-deep">Got it free or was paid</p>}
+            </div>
+            <div className="grid content-start gap-4.5">
+              <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal wrap-anywhere whitespace-pre-line xl:text-[18px]">
+                {r.body}
+              </p>
+              {notes[r.id] ? (
+                <p className="my-0 text-[13px] text-muted" role="status">
+                  {notes[r.id]}
+                </p>
+              ) : (
+                <button type="button" className={smallButton + ' justify-self-start'} onClick={() => act(r)}>
+                  {r.mine ? 'Stop letting everyone find it' : 'Report'}
+                </button>
+              )}
+            </div>
+          </section>
+        ))}
+        {!found.list.length && (
+          <p
+            className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
+            role="status"
+          >
+            {found.problem ||
+              (found.state === 'loading'
+                ? 'Loading…'
+                : text || category || purpose !== ANY
+                  ? 'No reviews match your search yet.'
+                  : 'Nobody has shared a review with everyone yet.')}
           </p>
         )}
       </div>

@@ -118,6 +118,7 @@ export function toReview(row, { who, product, shown }) {
     tags: row.tags || {},
     /* true: got it free or was paid. null: written before anybody was asked. */
     incentive: row.incentive ?? null,
+    published: !!row.published,
     text: row.body,
     status: 'Published',
     xp: row.xp,
@@ -177,6 +178,38 @@ export async function choicesFor(category) {
   );
   if (data) choices[category] = data;
   return data || [];
+}
+
+/* What people can have used something for, for the filter: every word once. All categories when none is given. */
+export async function purposes(category) {
+  const { data } = await ask(() => {
+    const all = supabase.from('classification_options').select('name').eq('layer', 'purpose');
+    return (category ? all.eq('category', category) : all).order('position');
+  }, FAILED);
+  return [...new Set((data || []).map((o) => o.name))];
+}
+
+/* Reviews whose writers let everyone find them. Returns { data, problem }. */
+export const findReviews = ({ text, category, purpose }) =>
+  ask(
+    () =>
+      supabase.rpc('find_reviews', { search: text, in_category: category || null, used_for: purpose || null }),
+    'We could not search the reviews. Check your connection and try again.',
+  );
+
+/* Lets everyone find one of your reviews, or takes that back. Returns what went wrong, or ''. */
+export async function setPublished(review, publish) {
+  const { data, problem } = await ask(() => supabase.rpc('set_published', { review, publish }), NOT_CHANGED);
+  return problem || (data ? '' : NOT_CHANGED);
+}
+
+/* Returns what went wrong, or '' */
+export async function reportReview(review) {
+  const { data, problem, code } = await ask(
+    () => supabase.rpc('report_review', { review }),
+    'Your report was not sent. Check your connection and try again.',
+  );
+  return problem ? REASONS[code] || problem : data ? '' : 'This review is no longer here.';
 }
 
 /* What is wrong with a message before it is sent, or '' */
@@ -250,6 +283,18 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     if (community.current !== id) return;
     /* a chat that is already on screen stays there when one refresh fails */
     if (failed) return change((l) => (l.state === 'ready' ? {} : { state: 'failed', problem: failed }));
+    /* something that this refresh found before the live connection passed it on is news as well */
+    const { state, rows } = now.current;
+    const last = rows.length ? Date.parse(rows[rows.length - 1].created_at) : 0;
+    const news =
+      state === 'ready' &&
+      messages.data.find(
+        (r) =>
+          r.author_id !== currentUserId() &&
+          !r.deleted_at &&
+          Date.parse(r.created_at) >= last &&
+          !rows.some((x) => x.id === r.id),
+      );
     change((l) => ({
       state: 'ready',
       problem: '',
@@ -264,6 +309,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       mine: mine.data,
       info,
     }));
+    if (news) tell.current?.(news);
   }, [change]);
 
   useEffect(() => {
@@ -271,6 +317,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     let here = true;
     let channel = null;
     let joined = false;
+    let late = [];
 
     (async () => {
       if (!community.current) {
@@ -311,7 +358,12 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
         .subscribe((status) => {
           joined = status === 'SUBSCRIBED';
           /* also after the connection came back: catch up on what was missed */
-          if (joined && here) refresh();
+          if (!joined || !here) return;
+          refresh();
+          /* the connection says it is ready a little before it really passes on messages: look again for what
+             was sent in between */
+          late.forEach(clearTimeout);
+          late = [2000, 8000].map((wait) => setTimeout(refresh, wait));
         });
     })();
 
@@ -328,6 +380,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     return () => {
       here = false;
       clearInterval(timer);
+      late.forEach(clearTimeout);
       document.removeEventListener('visibilitychange', seen);
       if (channel) supabase.removeChannel(channel);
     };
@@ -462,7 +515,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -481,6 +534,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             seen_text: when || null,
             options: tags,
             incentive,
+            publish,
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,
@@ -491,6 +545,11 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       }
       await refresh();
       return '';
+    },
+    async publish(rid, on) {
+      const problem = await setPublished(rid, on);
+      await refresh();
+      return problem;
     },
     async reuse(rid) {
       const { problem, code } = await ask(

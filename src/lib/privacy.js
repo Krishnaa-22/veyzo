@@ -31,7 +31,7 @@ export const PRIVACY = [
     [
       'Only you, in the app: your email address, phone number, city, full name and profile photo.',
       'Members of a community you are in: your messages, reviews, photos and reactions there. They see you as “Member” and four characters, or by your first name if you turn that on in Settings.',
-      'Everyone signed in: your public requests, without your name.',
+      'Everyone signed in: your public requests, without your name. Also the reviews you let everyone find, with the same name as in communities but without their photos. You can take that back at any time.',
       'Anyone with the link: a public or link-only request, until 30 days after it closes. They do not need an account to read the request, but they need one to read the chat.',
       'Invite-only requests: only you, for now.',
       'The people who run Veyzo can open what is stored when they need to, for example to look at a report or to fix a fault.',
@@ -58,7 +58,7 @@ export const PRIVACY = [
       'Reviews stay saved with the person who wrote them, even when the message or the community is deleted. Ask us if you want one removed.',
       'You can delete a message while its community is open. After a community closes, its chat stays readable for its members.',
       'When something is reported, we keep a copy of its words, even if it is deleted later.',
-      'Deleting your account removes your profile, photos and requests. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”.',
+      'Deleting your account removes your profile, photos and requests. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”. They can no longer be found outside those communities.',
     ],
   ],
   [

@@ -258,7 +258,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     e.preventDefault();
     const form = new FormData(e.target);
     /* tag: the choices of the review form, of which there can be several */
-    const d = { ...Object.fromEntries(form), tags: form.getAll('tag').filter(Boolean), incentive: form.has('incentive') };
+    const d = { ...Object.fromEntries(form), tags: form.getAll('tag').filter(Boolean), incentive: form.has('incentive'), publish: form.has('publish') };
     const text = draft.text.trim();
     const { editing, reply, photo, mode } = draft;
     const s = latest();
@@ -352,6 +352,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 features: d.features.trim(),
                 tags: d.tags,
                 incentive: d.incentive,
+                publish: d.publish,
                 picture: photo,
                 ...link,
               })
@@ -479,6 +480,9 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         toEnd.current = true;
         return ask(live.reuse(rid), 'Review posted in this community.');
       }, whileOpen),
+      publish: choice((rid, on) =>
+        ask(live.publish(rid, on), on ? 'Everyone on Veyzo can find this review now.' : 'This review stays in its communities.'),
+      ),
       helpful: choice((rid) => ask(live.helpful(rid, !latest().helpful.includes(rid)))),
       react: choice((id, emoji) => ask(live.react(id, message(id).reacted === emoji ? '' : emoji)), whileOpen),
       mute: choice(() => ask(live.mute(!muted), muted ? 'Notifications on.' : 'Notifications muted.')),

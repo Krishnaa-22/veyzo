@@ -234,6 +234,11 @@ export function MessageMenu({ store, m, closed, run }) {
           {store.helpful.includes(review.id) ? '✓ Marked helpful' : 'Mark helpful'}
         </Item>
       )}
+      {mine && owner && review.real && (
+        <Item icon={review.published ? 'x' : 'search'} onClick={() => run.publish(review.id, !review.published)}>
+          {review.published ? 'Stop letting everyone find it' : 'Let everyone find it'}
+        </Item>
+      )}
       {mine && !closed && (
         <>
           <Item icon="edit" onClick={() => run.edit(m.id)}>
