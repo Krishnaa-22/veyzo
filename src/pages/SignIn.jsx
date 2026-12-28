@@ -404,6 +404,9 @@ function AuthPanel({ recovering }) {
             />
             <SubmitButton disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</SubmitButton>
           </form>
+          <p className="mt-4 mb-0 text-center font-label text-[13px] leading-[1.5] text-muted">
+            See <Link className="font-semibold text-jet" to="/privacy">what we keep about you</Link>.
+          </p>
           <Footer>
             Already have an account? <FooterLink onClick={() => show('login')}>Sign in</FooterLink>
           </Footer>

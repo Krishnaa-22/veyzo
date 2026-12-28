@@ -66,7 +66,8 @@ export default function SharedRequest() {
   );
 }
 
-function GuestBar({ from }) {
+/* Top bar for someone who is not signed in. from: where to go after signing in */
+export function GuestBar({ from }) {
   return (
     <header className="sticky top-0 z-50 flex h-16 w-full shrink-0 items-center justify-between px-[clamp(14px,2vw,28px)]">
       <Link

@@ -67,4 +67,4 @@ Files that no message uses any more:   select * from private.leftover_photos;   
 
 BEFORE GOING PUBLIC
 -------------------
-- The Brigends Expanded headline font is a personal-use demo. Buy its license first.
+- Put a contact address in src/lib/privacy.js (CONTACT), and check that every line there is still true.

@@ -3,10 +3,10 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
-/* Brigends Expanded (demo) by Multype Studio. Free for personal use only: buy a license before Veyzo goes public. */
+/* Unbounded, free for commercial use under the SIL Open Font License (assets/unbounded-license.txt) */
 @font-face {
-  font-family: 'Brigends Expanded';
-  src: url('./assets/brigends-expanded.woff2') format('woff2');
+  font-family: Unbounded;
+  src: url('./assets/unbounded-black.woff2') format('woff2');
 }
 
 /* ---- Change the colors and fonts of the whole site here ---- */
@@ -25,7 +25,7 @@
 
   --font-display: Khand, 'Arial Narrow', sans-serif; /* headings */
   --font-label: Inter, system-ui, sans-serif; /* paragraphs, buttons, fields, small labels */
-  --font-headline: 'Brigends Expanded', Khand, 'Arial Narrow', sans-serif; /* the opening line of the landing page */
+  --font-headline: Unbounded, Khand, 'Arial Narrow', sans-serif; /* the opening line of the landing page */
   --font-hand: 'Patrick Hand', 'Comic Sans MS', cursive; /* paragraphs on the landing page */
 
   --spacing: 4px;

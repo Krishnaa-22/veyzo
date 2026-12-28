@@ -613,6 +613,9 @@ function PageFooter() {
             {label}
           </Jump>
         ))}
+        <Link className="py-2.5 text-[inherit] no-underline hover:underline focus-visible:outline-white" to="/privacy">
+          Privacy
+        </Link>
         <Link className="py-2.5 text-[inherit] no-underline hover:underline focus-visible:outline-white" to="/signin">
           Sign in
         </Link>

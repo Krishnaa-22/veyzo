@@ -1,0 +1,74 @@
+/* The words of the privacy page. They describe what the app does today: change them when the app changes. */
+
+/* Where people can write about their data, for example 'privacy@yourdomain.in'. Fill this in before going public. */
+export const CONTACT = '';
+
+export const UPDATED = '28 December 2026';
+
+/* [title, [points]] */
+export const PRIVACY = [
+  [
+    'What we keep',
+    [
+      'Your account: your email address, your name, and a protected form of your password. If you use Google to sign in, Google gives us your name, email address and account picture link, and never your password.',
+      'Your profile, only if you fill it in: phone number, city and profile photo.',
+      'Your requests: the product, budget, what matters to you, and any note you add.',
+      'What you do in communities: messages, reviews, photos, links, prices, reactions, helpful votes and reports.',
+      'Your choices, such as whether your first name is shown.',
+    ],
+  ],
+  [
+    'Why we keep it',
+    [
+      'To sign you in, show you your own requests, run the communities, count XP and deal with reports.',
+      'Your phone number and city are not used for anything yet. You can leave them empty.',
+      'Veyzo shows no ads, has no tracking tools and does not sell your data.',
+    ],
+  ],
+  [
+    'Who can see it',
+    [
+      'Only you, in the app: your email address, phone number, city, full name and profile photo.',
+      'Members of a community you are in: your messages, reviews, photos and reactions there. They see you as “Member” and four characters, or by your first name if you turn that on in Settings.',
+      'Everyone signed in: your public requests, without your name.',
+      'Anyone with the link: a public or link-only request, until 30 days after it closes. They do not need an account to read the request, but they need one to read the chat.',
+      'Invite-only requests: only you, for now.',
+      'The people who run Veyzo can open what is stored when they need to, for example to look at a report or to fix a fault.',
+    ],
+  ],
+  [
+    'Who helps us store it',
+    [
+      'Supabase runs our database, sign-in and photo storage. Its servers may be outside India.',
+      'Google handles sign-in if you choose it. Our pages also load their lettering from Google Fonts, so Google sees your internet address when you open Veyzo.',
+    ],
+  ],
+  [
+    'What stays in your browser',
+    [
+      'Your sign-in, a copy of your profile and requests, starred messages and unfinished drafts, so that pages open quickly. A product photo you add while asking stays in your browser and is not sent to us.',
+    ],
+  ],
+  [
+    'How long we keep it',
+    [
+      'We keep your data until you delete it or ask us to.',
+      'Deleting a request also deletes its community, with everyone’s messages in it. Photo files from it may stay in storage, where members can no longer open them, until we clear them.',
+      'Reviews stay saved with the person who wrote them, even when the message or the community is deleted. Ask us if you want one removed.',
+      'You can delete a message while its community is open. After a community closes, its chat stays readable for its members.',
+      'When something is reported, we keep a copy of its words, even if it is deleted later.',
+      'If your account is deleted, your profile and requests go with it. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”.',
+    ],
+  ],
+  [
+    'What you can do',
+    [
+      'See and correct your details in My Profile.',
+      'Empty your name, phone number, city and photo with “Delete my profile details” in Settings. The name you signed up with also stays in your sign-in record until your account is deleted.',
+      'Hide or show your first name in Settings.',
+      'Ask us for a copy of your data, to delete your account, or to take back your consent.',
+      'If we do not solve your problem, you can complain to the Data Protection Board of India.',
+    ],
+  ],
+  ['Age', ['Veyzo is for people aged 18 and over.']],
+];
