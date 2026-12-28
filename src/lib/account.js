@@ -130,6 +130,28 @@ export async function savePref(name, on) {
   }
 }
 
+/* Deletes your photos, then your account with everything that belongs to it. Returns what went wrong, or ''. */
+export async function deleteAccount() {
+  const failed = 'Your account was not deleted. Check your connection and try again.';
+  if (!supabase || !currentUserId()) return failed;
+  try {
+    const { data, error } = await supabase.rpc('my_files');
+    if (error) return failed;
+    for (const bucket of ['avatars', 'chat-photos']) {
+      const files = data.filter((f) => f.bucket === bucket).map((f) => f.file);
+      while (files.length) {
+        const { error: kept } = await supabase.storage.from(bucket).remove(files.splice(0, 100));
+        if (kept) return failed;
+      }
+    }
+    /* the database refuses while any of the photos is still there */
+    const done = await supabase.rpc('delete_my_account');
+    return done.error || !done.data ? failed : '';
+  } catch {
+    return failed;
+  }
+}
+
 /* After a logout nothing personal stays behind in the browser */
 export function forgetAccount() {
   remove('localStorage', 'veyzoProfile');

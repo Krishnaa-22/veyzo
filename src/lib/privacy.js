@@ -57,7 +57,7 @@ export const PRIVACY = [
       'Reviews stay saved with the person who wrote them, even when the message or the community is deleted. Ask us if you want one removed.',
       'You can delete a message while its community is open. After a community closes, its chat stays readable for its members.',
       'When something is reported, we keep a copy of its words, even if it is deleted later.',
-      'If your account is deleted, your profile and requests go with it. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”.',
+      'Deleting your account removes your profile, photos and requests. Messages and reviews you wrote in other people’s communities stay, shown as “Former member”.',
     ],
   ],
   [
@@ -66,7 +66,8 @@ export const PRIVACY = [
       'See and correct your details in My Profile.',
       'Empty your name, phone number, city and photo with “Delete my profile details” in Settings. The name you signed up with also stays in your sign-in record until your account is deleted.',
       'Hide or show your first name in Settings.',
-      'Ask us for a copy of your data, to delete your account, or to take back your consent.',
+      'Delete your account in Settings. This also takes back your consent.',
+      'Ask us for a copy of your data.',
       'If we do not solve your problem, you can complain to the Data Protection Board of India.',
     ],
   ],

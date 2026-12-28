@@ -223,3 +223,10 @@ export async function logOut() {
       },
     });
 }
+
+/* After the account was deleted: the server has already ended every session, so only this browser is cleared */
+export async function accountDeleted() {
+  set({ notice: { text: 'Your account has been deleted.', bad: false } });
+  setUser(null);
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+}

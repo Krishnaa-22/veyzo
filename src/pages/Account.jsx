@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Confirm from '../components/Confirm';
 import Topbar from '../components/Topbar';
 import { askLogout } from '../components/AccountMenu';
 import { ACCOUNT_ICONS, AccountIcon, Avatar } from '../components/Avatar';
 import { SAMPLE_AVATARS } from '../lib/sampleAvatars';
-import { getPrefs, getProfile, loadAccount, savePref, saveProfile } from '../lib/account';
-import { useAuth } from '../auth/auth';
+import { deleteAccount, forgetAccount, getPrefs, getProfile, loadAccount, savePref, saveProfile } from '../lib/account';
+import { eraseQueries } from '../lib/queries';
+import { accountDeleted, useAuth } from '../auth/auth';
 import { cropSquare } from '../lib/image';
 import { myReviews } from '../lib/liveChat';
 import { usePage } from '../lib/usePage';
@@ -475,6 +477,18 @@ function Settings({ notify }) {
     notify(text || 'Profile details deleted.', !!text);
   }
 
+  const question = useRef(null);
+  const [leaving, setLeaving] = useState(false);
+  async function leave() {
+    setLeaving(true);
+    const text = await deleteAccount();
+    setLeaving(false);
+    if (text) return notify(text, true);
+    eraseQueries();
+    forgetAccount();
+    accountDeleted();
+  }
+
   return (
     <div className="grid grow content-start gap-x-[clamp(28px,4vw,64px)] gap-y-7 xl:grid-cols-[1fr_1fr]">
       <section className={sectionStyle + ' border-t-0! pt-0!'}>
@@ -498,6 +512,18 @@ function Settings({ notify }) {
         <h2 className={titleStyle}>Privacy settings</h2>
         <Preference name="showName" label="Show my first name on my contributions" notify={notify} />
         <DeleteButton label="Delete my profile details" onDelete={erase} />
+        <button
+          type="button"
+          className={linkButtonStyle + ' text-cherry!'}
+          disabled={leaving}
+          onClick={() => question.current.showModal()}
+        >
+          {leaving ? 'Deleting your account…' : 'Delete my account'}
+        </button>
+        <Confirm ref={question} title="Delete your account?" yes="Delete account" onYes={leave}>
+          Your profile, photos and requests will be deleted, with the communities of your requests and everyone’s
+          messages in them. What you wrote in other communities stays there without your name. This cannot be undone.
+        </Confirm>
       </section>
       <section className={sectionStyle}>
         <h2 className={titleStyle}>Notification preferences</h2>

@@ -80,6 +80,14 @@ export function forgetQueries() {
   remove('sessionStorage', 'veyzo');
 }
 
+/* After deleting an account also the old requests, chats and stars that were only in this browser go */
+export function eraseQueries() {
+  const others = all().filter((q) => !q.data?.rid && q.owner !== currentUser());
+  write('localStorage', 'veyzoQueries', others);
+  if (!others.length) for (const key of ['veyzoReviews', 'veyzoDeleted']) remove('localStorage', key);
+  remove('sessionStorage', 'veyzo');
+}
+
 /* Requests made before there was a database: they stay in this browser only. */
 export function recordQuery(request) {
   if (!request || !request.created || request.rid || isDeleted(request.created)) return request;
