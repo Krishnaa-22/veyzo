@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentUserId } from '../auth/auth';
 import { summarize } from './chat';
 import { eligibility, rankFor } from './communities';
-import { budgetOf } from './format';
+import { budgetOf, productKey } from './format';
 import { closeQuery, findQuery } from './queries';
 import { endShared } from './requests';
 import { supabase } from './supabase';
@@ -19,6 +19,7 @@ const CLOSED = 'This group is closed. You can read it but not send messages.';
 const REASONS = {
   VZ002: 'You already wrote this review. Reuse it from the paperclip.',
   23505: 'This review is already in this community.',
+  VZ005: 'The choices in this form have changed. Reload the page and try again.',
   VZ003: 'You have sent a lot of reports today. Please try again tomorrow.',
 };
 
@@ -107,12 +108,16 @@ export function toReview(row, { who, product, shown }) {
     id: row.id,
     real: true,
     ...(who ? { who } : {}),
-    product: product && product.trim().toLowerCase() === row.product.trim().toLowerCase() ? product : row.product,
+    product: product && productKey(product) === productKey(row.product) ? product : row.product,
     type: 'First-hand review',
     variant: row.variant || 'Variant not known',
     usage: row.usage,
     rating: row.rating || '',
     features: row.features,
+    /* { purpose, intensity, context }: lists of words, each one only when something was chosen */
+    tags: row.tags || {},
+    /* true: got it free or was paid. null: written before anybody was asked. */
+    incentive: row.incentive ?? null,
     text: row.body,
     status: 'Published',
     xp: row.xp,
@@ -149,6 +154,7 @@ export function toMessage(row, names, me, mark = {}, reactions = [], photo = '')
     link: row.link_url || '',
     price: row.price_text || '',
     when: row.seen_text || '',
+    incentive: !!row.incentive,
     edited: !!row.edited_at,
     deleted: !!row.deleted_at,
     /* reacts: every emoji somebody chose. reacted: yours. */
@@ -157,6 +163,20 @@ export function toMessage(row, names, me, mark = {}, reactions = [], photo = '')
     star: !!mark.star,
     reported: !!mark.reported,
   };
+}
+
+/* The choices of the review form for a category: [{ id, layer, name }]. Empty when they could not be loaded:
+   they are optional, so the form works without them. */
+const choices = {};
+export async function choicesFor(category) {
+  if (choices[category]) return choices[category];
+  const { data } = await ask(
+    () =>
+      supabase.from('classification_options').select('id,layer,name').eq('category', category).order('position'),
+    FAILED,
+  );
+  if (data) choices[category] = data;
+  return data || [];
 }
 
 /* What is wrong with a message before it is sent, or '' */
@@ -411,7 +431,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
     latest,
 
     /* Each of these answers with what went wrong, or '' */
-    async send({ text, kind, reply, link, price, when, picture }) {
+    async send({ text, kind, reply, link, price, when, picture, incentive }) {
       const wrong = problemWith({ text, link, price, when });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -428,6 +448,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
               link_url: link || null,
               price_text: price || null,
               seen_text: when || null,
+              ...(incentive ? { incentive } : {}),
               ...(photo.path ? { photo_path: photo.path } : {}),
             })
             .select()
@@ -441,7 +462,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -458,6 +479,8 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             link_url: link || null,
             price_text: price || null,
             seen_text: when || null,
+            options: tags,
+            incentive,
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,

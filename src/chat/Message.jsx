@@ -155,7 +155,13 @@ export default function Message({
             )}
             {owner && (
               <small className="block text-[12px] text-muted group-data-me/msg:text-mist">
-                Used {review.usage} · {review.rating ? review.rating + '/5' : 'no rating'} · {review.xp} of 30 XP
+                Used {review.usage}
+                {review.tags?.purpose && ' for ' + review.tags.purpose.join(', ')} · {review.rating ? review.rating + '/5' : 'no rating'} · {review.xp} of 30 XP
+              </small>
+            )}
+            {(m.incentive || review?.incentive) && (
+              <small className="block text-[12px] font-semibold text-cherry-deep group-data-me/msg:text-white">
+                Got it free or was paid
               </small>
             )}
             {m.reply &&

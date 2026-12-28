@@ -256,7 +256,9 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
 
   function submit(e) {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
+    const form = new FormData(e.target);
+    /* tag: the choices of the review form, of which there can be several */
+    const d = { ...Object.fromEntries(form), tags: form.getAll('tag').filter(Boolean), incentive: form.has('incentive') };
     const text = draft.text.trim();
     const { editing, reply, photo, mode } = draft;
     const s = latest();
@@ -348,10 +350,12 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 usage: d.usage,
                 rating: d.rating,
                 features: d.features.trim(),
+                tags: d.tags,
+                incentive: d.incentive,
                 picture: photo,
                 ...link,
               })
-            : live.send({ text, kind, reply, picture: photo, ...link }),
+            : live.send({ text, kind, reply, picture: photo, incentive: d.incentive, ...link }),
         review ? 'Review posted in this community.' : '',
       );
       sending.current = false;

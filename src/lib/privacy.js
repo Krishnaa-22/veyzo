@@ -14,6 +14,7 @@ export const PRIVACY = [
       'Your profile, only if you fill it in: phone number, city and profile photo.',
       'Your requests: the product, budget, what matters to you, and any note you add.',
       'What you do in communities: messages, reviews, photos, links, prices, reactions, helpful votes and reports.',
+      'Details you add to a review, if you want to: what you use the product for, how much, and whether you are, for example, a student. Also whether you got it free or were paid.',
       'Your choices, such as whether your first name is shown.',
     ],
   ],

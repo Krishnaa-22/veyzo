@@ -337,6 +337,30 @@ export function ReviewDetails({ store, group, m }) {
         <br />
         Features: {r.features || 'none'}
         <br />
+        {r.tags?.purpose && (
+          <>
+            For: {r.tags.purpose.join(', ')}
+            <br />
+          </>
+        )}
+        {r.tags?.intensity && (
+          <>
+            How much: {r.tags.intensity.join(', ')}
+            <br />
+          </>
+        )}
+        {r.tags?.context && (
+          <>
+            Written by: {r.tags.context.join(', ')}
+            <br />
+          </>
+        )}
+        {r.incentive !== null && r.incentive !== undefined && (
+          <>
+            Free or paid: {r.incentive ? 'yes' : 'no, says the writer'}
+            <br />
+          </>
+        )}
         Status: {r.status}
         <br />
         AI evidence: {r.why}

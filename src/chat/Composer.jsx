@@ -1,5 +1,6 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { authorOf, briefOf } from '../lib/chat';
+import { choicesFor } from '../lib/liveChat';
 import ChatIcon from './ChatIcon';
 
 const fieldGrid =
@@ -33,7 +34,58 @@ function Pending({ image, title, text, label, onCancel }) {
   );
 }
 
-function ReviewFields({ product, open }) {
+/* Why, how much and by whom it is used. The database holds the choices of each category; all are optional. */
+function Choices({ options }) {
+  const of = (layer) => options.filter((o) => o.layer === layer);
+  const one = (layer, label) =>
+    of(layer).length > 0 && (
+      <Select name="tag" aria-label={label}>
+        <option value="">{label} (optional)</option>
+        {of(layer).map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </Select>
+    );
+  return (
+    <>
+      {one('intensity', 'How much you use it')}
+      {one('context', 'About you')}
+      {of('purpose').length > 0 && (
+        <div
+          className="col-span-full flex flex-wrap items-center gap-1.5 text-[13px]"
+          role="group"
+          aria-label="What you use it for"
+        >
+          <span className="mr-1 text-muted">Used for (optional)</span>
+          {of('purpose').map((o) => (
+            <label
+              key={o.id}
+              className="relative cursor-pointer rounded-full border border-mist bg-white px-3 py-1.75 font-semibold text-jet transition-[background,border-color] hover:border-jet has-checked:border-jet has-checked:bg-jet has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-cherry"
+            >
+              <input className="sr-only" type="checkbox" name="tag" value={o.id} />
+              {o.name}
+            </label>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ReviewFields({ group, open }) {
+  const { product, cat, share } = group;
+  const [options, setOptions] = useState([]);
+  useEffect(() => {
+    if (!open || !share) return;
+    let here = true;
+    choicesFor(cat).then((list) => here && setOptions(list));
+    return () => {
+      here = false;
+    };
+  }, [open, share, cat]);
+
   return (
     <fieldset className={fieldGrid} hidden={!open} disabled={!open}>
       <Input defaultValue={product} aria-label="Product model" readOnly />
@@ -59,6 +111,12 @@ function ReviewFields({ product, open }) {
         ))}
       </Select>
       <Input name="features" placeholder="Feature ratings, e.g. Camera 4/5" aria-label="Feature ratings" />
+      <Choices options={options} />
+      {share && (
+        <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
+          <input className="m-0 size-4.5 accent-cherry" type="checkbox" name="incentive" />I got this free or was paid
+        </label>
+      )}
     </fieldset>
   );
 }
@@ -157,7 +215,7 @@ export default function Composer({
           />
         )}
       </div>
-      <ReviewFields product={group.product} open={mode === 'Review'} />
+      <ReviewFields group={group} open={mode === 'Review'} />
       <LinkFields open={!!mode} />
       <div className="flex items-end gap-0.5 rounded-[25px] bg-pale p-0.75 focus-within:shadow-[0px_0px_0px_2px_var(--color-mist)]">
         <button
