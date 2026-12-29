@@ -2,7 +2,6 @@
 export const SECTIONS = [
   ['how', 'How it works'],
   ['verdicts', 'Verdicts'],
-  ['xp', 'XP'],
   ['questions', 'Questions'],
 ];
 
@@ -46,15 +45,6 @@ export const RULES = [
     'Reviews kept private',
     'A review stays inside its group unless the person who wrote it agrees to publish it.',
   ],
-];
-
-export const XP = [
-  'Original review',
-  'About the right product',
-  'Useful detail',
-  'First-hand use',
-  'Helped the person asking',
-  'Helped the community',
 ];
 
 /* Questions people could ask, not things anybody said: there are no names beside them */
@@ -102,5 +92,9 @@ export const QUESTIONS = [
   [
     "What if there aren't enough reviews?",
     'The verdict says "Insufficient evidence" and shows what is missing. Veyzo doesn\'t guess a score.',
+  ],
+  [
+    'What is XP?',
+    'Thanks for being useful. When members mark your review as helpful, you get 5 XP, up to 30 for one review. It moves you up the ranks, but never changes a verdict.',
   ],
 ];

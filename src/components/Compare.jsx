@@ -100,11 +100,15 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
   );
 
   let note = '';
+  /* nothing picked and nothing wrong: products to tap, or the way to write a review */
+  const picking = !problem && products && !ready;
+  const pick = (id) => {
+    if (id === first) return go('', second, purpose);
+    if (id === second) return go(first, '', purpose);
+    return first ? go(first, id, purpose) : go(id, second, purpose);
+  };
   if (problem || shown?.problem) note = problem || shown.problem;
   else if (!products) note = 'Loading…';
-  else if (products.length < 2)
-    note = 'There is nothing to compare yet. It takes public reviews of two different products.';
-  else if (!ready) note = 'Pick two products to see what their owners say.';
   else if (!shown) note = 'Loading…';
   else if (!complete) note = 'One of these has no public reviews any more. Pick another product.';
 
@@ -141,7 +145,43 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
           />
         </div>
       )}
-      {note ? (
+      {picking ? (
+        <section className={boxStyle}>
+          <h2 className="my-0 font-display text-[clamp(27px,3vw,40px)] leading-[1.05] font-semibold">
+            {products.length < 2 ? 'There is nothing to compare yet' : 'Pick two products'}
+          </h2>
+          <p className="mt-1.5 mb-4.5 text-[15px] leading-[1.5] text-muted">
+            {products.length < 2
+              ? 'It takes public reviews of two different products. You can add one.'
+              : 'Tap two of them to see what their owners say side by side.'}
+          </p>
+          {products.length < 2 ? (
+            <Link
+              className="inline-block rounded-full bg-cherry px-5 py-3 text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background] hover:bg-cherry-deep"
+              to="/review/new"
+            >
+              Write a review
+            </Link>
+          ) : (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Products with reviews">
+              {[...products]
+                .sort((x, y) => y.reviews - x.reviews)
+                .slice(0, 12)
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 text-left font-label text-[14px] leading-[1.25] font-semibold text-jet transition-[background,border-color] wrap-anywhere hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white"
+                    aria-pressed={p.id === first || p.id === second}
+                    onClick={() => pick(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+            </div>
+          )}
+        </section>
+      ) : note ? (
         <p
           className="my-0 grid min-w-0 grow content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
           role="status"

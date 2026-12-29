@@ -4,7 +4,7 @@ import Icon, { LandingMark } from '../components/LandingIcon';
 import Appear from '../components/Appear';
 import Deal from '../components/Deal';
 import Marquee from '../components/Marquee';
-import { ASKS, QUESTIONS, RULES, SECTIONS, TRUST, VERDICTS, XP } from '../lib/landing';
+import { ASKS, QUESTIONS, RULES, SECTIONS, TRUST, VERDICTS } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -25,7 +25,6 @@ export default function Welcome() {
         <Afterwards />
         <TwoWays />
         <Rules />
-        <Xp />
         <Wall />
         <Trust />
         <Questions />
@@ -573,32 +572,6 @@ function Rules() {
             </li>
           ))}
         </ul>
-      </Appear>
-    </section>
-  );
-}
-
-function Xp() {
-  return (
-    <section className="scroll-mt-16 py-[clamp(72px,9vw,136px)] pt-0" id="xp">
-      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
-        <div className="mt-[clamp(44px,6vw,80px)] grid grid-cols-[auto_minmax(0px,1fr)] items-center gap-[clamp(28px,5vw,80px)] border-t border-t-line pt-[clamp(32px,4vw,56px)] max-lg:grid-cols-1">
-          <strong className="font-display text-[clamp(92px,13.6vw,188px)] leading-[0.96] font-semibold">30 XP</strong>
-          <div>
-            <p className="mt-0 mb-4.5 font-hand text-[20px] leading-[1.32] font-normal text-muted">
-              The most one review can ever earn. You get there by being useful, and disagreeing with the verdict costs
-              you nothing. XP moves you up 15 ranks, from Rookie to Veyzo Icon.
-            </p>
-            <ul className="my-0 grid list-none grid-cols-3 gap-2.5 pl-0 max-sm:grid-cols-2">
-              {XP.map((reason) => (
-                <li className="rounded-[18px] bg-pale px-4.5 py-4 leading-[1.35] font-medium" key={reason}>
-                  <b className="block text-[22px] text-cherry">5</b>
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
       </Appear>
     </section>
   );

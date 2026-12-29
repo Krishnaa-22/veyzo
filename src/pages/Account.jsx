@@ -434,7 +434,7 @@ function DeleteButton({ label, onDelete }) {
     <div className="flex h-10 items-center gap-2">
       <button
         ref={button}
-        className="relative flex h-10 cursor-pointer items-center overflow-hidden rounded-full border-0 bg-cherry px-4 font-label text-[13px] leading-[normal] font-semibold whitespace-nowrap text-white transition-[background,scale] hover:bg-cherry-deep active:scale-[0.97]"
+        className={`relative flex h-10 cursor-pointer items-center overflow-hidden rounded-full border px-4 font-label text-[13px] leading-[normal] font-semibold whitespace-nowrap transition-[background,border-color,color,scale] active:scale-[0.97] ${sure ? 'border-cherry bg-cherry text-white hover:border-cherry-deep hover:bg-cherry-deep' : 'border-mist bg-white text-cherry hover:border-jet'}`}
         type="button"
         onClick={press}
       >
