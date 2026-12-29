@@ -74,7 +74,8 @@ function Choices({ options }) {
   );
 }
 
-function ReviewFields({ group, open }) {
+/* What everybody is asked comes first. more: the rest is open too; it stays open, so nothing filled in gets out of sight. */
+function ReviewFields({ group, open, more, onMore }) {
   const { product, cat, share } = group;
   const [options, setOptions] = useState([]);
   const [phone, setPhone] = useState(null);
@@ -90,8 +91,6 @@ function ReviewFields({ group, open }) {
 
   return (
     <fieldset className={fieldGrid} hidden={!open} disabled={!open}>
-      <Input defaultValue={product} aria-label="Product model" readOnly />
-      <Input name="variant" placeholder="Exact variant, if known" aria-label="Exact variant" />
       <Select name="owned" aria-label="Personally used or owned?">
         <option value="Yes">I have used or owned it</option>
         <option value="No">I have not used it (posts as a suggestion)</option>
@@ -112,24 +111,6 @@ function ReviewFields({ group, open }) {
           </option>
         ))}
       </Select>
-      <Input name="features" placeholder="Feature ratings, e.g. Camera 4/5" aria-label="Feature ratings" />
-      {share && (
-        <Input
-          name="problem"
-          maxLength={300}
-          placeholder="Any problem with it? (optional)"
-          aria-label="Any problem with it? (optional)"
-        />
-      )}
-      {share && (
-        <Input
-          name="notFor"
-          maxLength={120}
-          placeholder="Don't buy this if… (optional)"
-          aria-label="Don't buy this if… (optional)"
-        />
-      )}
-      <Choices options={options} />
       {share && (
         <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
           <input className="m-0 size-4.5 accent-cherry" type="checkbox" name="incentive" />I got this free or was paid
@@ -141,21 +122,52 @@ function ReviewFields({ group, open }) {
           Help others: let everyone on Veyzo find this review
         </label>
       )}
-      {share && (
-        <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
-          <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="remind" />
-          Email me after 1, 6 and 12 months to ask if it's still good
-        </label>
+      {!more && (
+        <button
+          type="button"
+          className="col-span-full cursor-pointer justify-self-start rounded-full border border-mist bg-white px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet"
+          onClick={onMore}
+        >
+          Add more details (optional)
+        </button>
       )}
-      {phone && (
-        <label className="col-span-full flex cursor-pointer items-start gap-2 text-[13px] text-jet">
-          <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="device" value={phone.model} />
-          <span>
-            Show that I'm writing from this phone
-            <span className="block text-muted">Your browser says it is a {phone.name}. Only that name is saved.</span>
-          </span>
-        </label>
-      )}
+      <div className={more ? 'contents' : 'hidden'}>
+        {share && (
+          <Input
+            name="notFor"
+            maxLength={120}
+            placeholder="Don't buy this if… (optional)"
+            aria-label="Don't buy this if… (optional)"
+          />
+        )}
+        {share && (
+          <Input
+            name="problem"
+            maxLength={300}
+            placeholder="Any problem with it? (optional)"
+            aria-label="Any problem with it? (optional)"
+          />
+        )}
+        <Input defaultValue={product} aria-label="Product model" readOnly />
+        <Input name="variant" placeholder="Exact variant, if known" aria-label="Exact variant" />
+        <Input name="features" placeholder="Feature ratings, e.g. Camera 4/5" aria-label="Feature ratings" />
+        <Choices options={options} />
+        {share && (
+          <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
+            <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="remind" />
+            Email me after 1, 6 and 12 months to ask if it's still good
+          </label>
+        )}
+        {phone && (
+          <label className="col-span-full flex cursor-pointer items-start gap-2 text-[13px] text-jet">
+            <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="device" value={phone.model} />
+            <span>
+              Show that I'm writing from this phone
+              <span className="block text-muted">Your browser says it is a {phone.name}. Only that name is saved.</span>
+            </span>
+          </label>
+        )}
+      </div>
     </fieldset>
   );
 }
@@ -201,6 +213,15 @@ export default function Composer({
 }) {
   const { text, reply, editing, photo, mode } = draft;
   const target = store.chat[group.id].find((m) => m.id === (reply || editing));
+  const [more, setMore] = useState(false);
+  if (more && mode !== 'Review') setMore(false); // the next review starts short again
+
+  function showMore() {
+    setMore(true);
+    /* the button is gone, so go on with the first of the new boxes */
+    requestAnimationFrame(() => (formRef.current?.elements.notFor || formRef.current?.elements.variant)?.focus());
+  }
+
   const nothing = !text.trim() && !photo && !(editing && target?.img);
 
   /* the box grows with the message, up to about six lines */
@@ -248,14 +269,23 @@ export default function Composer({
         {mode && (
           <Pending
             title={mode === 'Review' ? 'Write a review' : 'Suggest a product'}
-            text="Fill in what you know, then write your message."
+            text={
+              mode === 'Review' ? (
+                <>
+                  Choose these, then write your review below.
+                  <span className="hidden pointer-coarse:inline"> Don&apos;t want to type? Use the mic on your keyboard.</span>
+                </>
+              ) : (
+                'Fill in what you know, then write your message.'
+              )
+            }
             label="Back to a normal message"
             onCancel={() => onCancel('mode')}
           />
         )}
       </div>
-      <ReviewFields group={group} open={mode === 'Review'} />
-      <LinkFields open={!!mode} />
+      <ReviewFields group={group} open={mode === 'Review'} more={more} onMore={showMore} />
+      <LinkFields open={mode === 'Review' ? more : !!mode} />
       <div className="flex items-end gap-0.5 rounded-[25px] bg-pale p-0.75 focus-within:shadow-[0px_0px_0px_2px_var(--color-mist)]">
         <button
           type="button"
