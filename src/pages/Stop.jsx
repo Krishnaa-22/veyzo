@@ -32,7 +32,7 @@ export default function Stop() {
           <p className="my-0" role="status">
             {state.problem ||
               (state.done
-                ? 'We will not email you about your reviews any more. You can switch it on again in your account, under Notifications.'
+                ? 'We will not send you reminders any more. You can switch it on again in your account, under Notifications.'
                 : 'One moment…')}
           </p>
           <p className="my-0">

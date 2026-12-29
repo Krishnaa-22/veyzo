@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dueCheckins, sendCheckin } from '../lib/liveChat';
+import WasRight from './WasRight';
 
 const pillStyle =
   'cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white';
@@ -22,7 +23,7 @@ const AGAIN = [
 ];
 const EMPTY = { gone: false, happy: '', why: '', again: null, problems: '' };
 
-function Question({ title, options, value, onPick }) {
+export function Question({ title, options, value, onPick }) {
   return (
     <div role="group" aria-label={title} className="grid gap-2">
       <p className="my-0 text-[15px]">{title}</p>
@@ -37,28 +38,18 @@ function Question({ title, options, value, onPick }) {
   );
 }
 
-/* Asks the owner of a review how it is holding up, 1, 6 and 12 months later. Nothing is shown when nothing is due. */
-export default function CheckIn() {
-  const [due, setDue] = useState([]);
-  const [answer, setAnswer] = useState(EMPTY);
-  const [problem, setProblem] = useState('');
-  const [thanks, setThanks] = useState('');
-  const [busy, setBusy] = useState(false);
+export const Thanks = ({ children }) =>
+  children && (
+    <p className="mt-0 mb-3 text-[14px] font-semibold text-white" role="status">
+      {children}
+    </p>
+  );
 
-  useEffect(() => {
-    let here = true;
-    dueCheckins().then((list) => here && setDue(list));
-    return () => {
-      here = false;
-    };
-  }, []);
-
-  const now = due[0];
-
+/* The white card both kinds of question are asked in */
+export function AskCard({ about, title, children, problem, send, onSend, extra, note }) {
   /* the black top of the page reaches as far below the card as it did without it: what follows has white letters */
   const card = useRef(null);
   useEffect(() => {
-    if (!now) return;
     const sky = parseFloat(getComputedStyle(document.body).getPropertyValue('--sky')) || 430;
     const watch = new ResizeObserver(([entry]) =>
       document.body.style.setProperty('--sky', sky + entry.target.offsetHeight + 'px'),
@@ -68,7 +59,61 @@ export default function CheckIn() {
       watch.disconnect();
       document.body.style.removeProperty('--sky');
     };
-  }, [now]);
+  }, []);
+
+  return (
+    <section
+      ref={card}
+      className="mb-3 grid shrink-0 gap-4.5 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)]"
+      aria-label={title}
+    >
+      <div>
+        <p className="mt-0 mb-1 text-[13px] text-muted">{about}</p>
+        <h2 className="my-0 font-display text-[27px] leading-[1.05] font-semibold tracking-normal text-balance wrap-anywhere text-jet xl:text-[40px]">
+          {title}
+        </h2>
+      </div>
+      {children}
+      <p className="my-0 text-[13px] text-cherry-deep empty:hidden" role="alert">
+        {problem}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
+          onClick={onSend}
+        >
+          {send}
+        </button>
+        {extra}
+      </div>
+      <p className="my-0 text-[12px] text-muted">{note}</p>
+    </section>
+  );
+}
+
+/* Asks the owner of a review how it is holding up, 1, 6 and 12 months later. Nothing is shown when nothing is due. */
+export default function CheckIn() {
+  const [due, setDue] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [answer, setAnswer] = useState(EMPTY);
+  const [problem, setProblem] = useState('');
+  const [thanks, setThanks] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let here = true;
+    dueCheckins().then((list) => {
+      if (!here) return;
+      setDue(list);
+      setLoaded(true);
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
+
+  const now = due[0];
 
   const set = (patch) => {
     setProblem('');
@@ -94,60 +139,49 @@ export default function CheckIn() {
     setDue((list) => list.slice(1));
   }
 
+  /* one question at a time: the other kind waits until these are answered */
+  if (!now) 
+    return (
+      loaded && (
+        <>
+          <Thanks>{thanks}</Thanks>
+          <WasRight />
+        </>
+      )
+    );
+
   return (
     <>
-      {thanks && (
-        <p className="mt-0 mb-3 text-[14px] font-semibold text-white" role="status">
-          {thanks}
-        </p>
-      )}
-      {now && (
-        <section
-          ref={card}
-          className="mb-3 grid shrink-0 gap-4.5 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)]"
-          aria-label={TITLE[now.due]}
-        >
-          <div>
-            <p className="mt-0 mb-1 text-[13px] text-muted">{TITLE[now.due]}</p>
-            <h2 className="my-0 font-display text-[27px] leading-[1.05] font-semibold tracking-normal text-balance wrap-anywhere text-jet xl:text-[40px]">
-              {answer.gone ? `What happened to your ${now.product}?` : `How is your ${now.product} holding up?`}
-            </h2>
-          </div>
-          {answer.gone ? (
-            <Question title="Why don't you have it any more?" options={GONE} value={answer.why} onPick={(why) => set({ why })} />
-          ) : (
-            <Question title="Still happy with it?" options={HAPPY} value={answer.happy} onPick={(happy) => set({ happy })} />
-          )}
-          <Question title="Would you buy it again?" options={AGAIN} value={answer.again} onPick={(again) => set({ again })} />
-          <label className="grid gap-2 text-[15px]">
-            What broke or got worse? (optional)
-            <input
-              className="w-full min-w-0 rounded-[14px] border border-mist bg-white p-3 font-label text-[16px] leading-[normal] font-normal text-jet hover:border-smoke"
-              maxLength={300}
-              value={answer.problems}
-              onChange={(e) => set({ problems: e.target.value })}
-            />
-          </label>
-          <p className="my-0 text-[13px] text-cherry-deep empty:hidden" role="alert">
-            {problem}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="cursor-pointer rounded-full border border-cherry bg-cherry px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep"
-              onClick={send}
-            >
-              {busy ? 'Sending…' : 'Send check-in'}
-            </button>
-            <button type="button" className={pillStyle} onClick={() => set({ gone: !answer.gone })}>
-              {answer.gone ? 'I still have it' : "I don't have it any more"}
-            </button>
-          </div>
-          <p className="my-0 text-[12px] text-muted">
-            It appears under your review, for everyone who can see the review. You can't change it later.
-          </p>
-        </section>
-      )}
+      <Thanks>{thanks}</Thanks>
+      <AskCard
+        about={TITLE[now.due]}
+        title={answer.gone ? `What happened to your ${now.product}?` : `How is your ${now.product} holding up?`}
+        problem={problem}
+        send={busy ? 'Sending…' : 'Send check-in'}
+        onSend={send}
+        note="It appears under your review, for everyone who can see the review. You can't change it later."
+        extra={
+          <button type="button" className={pillStyle} onClick={() => set({ gone: !answer.gone })}>
+            {answer.gone ? 'I still have it' : "I don't have it any more"}
+          </button>
+        }
+      >
+        {answer.gone ? (
+          <Question title="Why don't you have it any more?" options={GONE} value={answer.why} onPick={(why) => set({ why })} />
+        ) : (
+          <Question title="Still happy with it?" options={HAPPY} value={answer.happy} onPick={(happy) => set({ happy })} />
+        )}
+        <Question title="Would you buy it again?" options={AGAIN} value={answer.again} onPick={(again) => set({ again })} />
+        <label className="grid gap-2 text-[15px]">
+          What broke or got worse? (optional)
+          <input
+            className="w-full min-w-0 rounded-[14px] border border-mist bg-white p-3 font-label text-[16px] leading-[normal] font-normal text-jet hover:border-smoke"
+            maxLength={300}
+            value={answer.problems}
+            onChange={(e) => set({ problems: e.target.value })}
+          />
+        </label>
+      </AskCard>
     </>
   );
 }

@@ -73,7 +73,7 @@ To switch it off, delete AI_KEY.
 CHECK-INS AND "SENT FROM THIS PHONE"
 ------------------------------------
 Owners are asked again 1, 6 and 12 months after a review, on the Share your experience page. Those who ticked the box
-in the review also get an email. To switch the emails on:
+in the review also get an email. A month after a request with a verdict, its owner is asked whether Veyzo was right. To switch the emails on:
 1. In Supabase, Edge Functions > Secrets: SMTP_USER (the Gmail address) and SMTP_PASS (its app password, no spaces).
 2. npx supabase functions deploy reminders --use-api --no-verify-jwt
 The database calls it every hour from 9:47 to 19:47 in India (Integrations > Cron > checkin-emails).

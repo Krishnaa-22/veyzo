@@ -76,6 +76,7 @@ const EMPTY = {
   days: '3 days',
   custom: 5,
   vis: 'Public',
+  remind: false,
   found: '',
   created: 0,
   closed: false,
@@ -627,6 +628,15 @@ function CommunityStep({ s, type, act }) {
       <p className="my-0 max-w-[75ch] text-[12px] text-muted">
         After you create it, choose Invite people in the menu of the community.
       </p>
+      <label className="flex cursor-pointer items-center gap-2 text-[14px] text-jet">
+        <input
+          className="m-0 size-4.5 shrink-0 accent-cherry"
+          type="checkbox"
+          checked={!!s.remind}
+          onChange={(e) => act({ remind: e.target.checked })}
+        />
+        Email me in a month to ask if Veyzo was right
+      </label>
     </>
   );
 }

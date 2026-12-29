@@ -23,6 +23,7 @@ const toRow = (s) => ({
   note: s.more.trim(),
   visibility: VIS[s.vis],
   open_days: openDays(s),
+  ...(s.remind ? { remind: true } : {}),
 });
 
 /* A row as the screens know it. created doubles as the number of the request in this app ("own123"). */
@@ -119,6 +120,21 @@ export const removeRequest = (rid) =>
     () => supabase.from('requests').delete().eq('id', rid),
     'The community was not deleted. Check your connection and try again.',
   );
+
+/* Your requests it is time to look back on: [{ id, product, verdict }]. Empty when it could not be loaded. */
+export const dueOutcomes = async () => (await ask(() => supabase.rpc('due_outcomes'))).data || [];
+
+/* bought: yes, other or no. right: yes, partly or no, only when it was bought. Returns what went wrong, or ''. */
+export async function answerOutcome(request, bought, right) {
+  const { data, problem } = await ask(
+    () => supabase.rpc('answer_outcome', { request, bought, was_right: right }),
+    'Your answer was not sent. Check your connection and try again.',
+  );
+  return problem || (data ? '' : 'This was already answered.');
+}
+
+/* How often our advice was right: { yes, partly, no }, or null when it could not be loaded */
+export const veyzoScore = async () => (await ask(() => supabase.rpc('veyzo_score'))).data || null;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

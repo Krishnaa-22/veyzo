@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import ProblemVote from '../components/ProblemVote';
+import { Score } from '../components/WasRight';
 import RefreshButton from '../components/RefreshButton';
 import Select from '../components/Select';
 import Topbar from '../components/Topbar';
@@ -363,6 +364,7 @@ function Experiences() {
           Compare two products
         </Link>
       </div>
+      <Score />
       <div className="flex shrink-0 grow flex-wrap gap-3">
         {found.list.map((r) => (
           <section key={r.id} className={cardStyle}>
