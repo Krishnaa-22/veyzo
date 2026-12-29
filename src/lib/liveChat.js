@@ -116,6 +116,7 @@ export function toReview(row, { who, product, shown }) {
     usage: row.usage,
     rating: row.rating || '',
     features: row.features,
+    notFor: row.not_for || '',
     /* { purpose, intensity, context }: lists of words, each one only when something was chosen */
     tags: row.tags || {},
     /* true: got it free or was paid. null: written before anybody was asked. */
@@ -134,8 +135,8 @@ export function toReview(row, { who, product, shown }) {
   return { ...review, why: eligibility(review) };
 }
 
-/* The verdict on a request so far: { verdict, count, elsewhere, confidence }, or null when it could not be loaded.
-   A simple rule in the database; elsewhere: how many of the reviews come from other communities. */
+/* The verdict on a request so far: { verdict, count, elsewhere, confidence, avoid }, or null when it could not be loaded.
+   avoid: who should not buy it, in the owners' words. A simple rule in the database; elsewhere: how many of the reviews come from other communities. */
 export async function verdictOf(share) {
   const { community } = await join(share);
   if (!community) return null;
@@ -607,7 +608,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, remind, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, notFor, remind, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -629,6 +630,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             publish,
             ...(device ? { device_model: device } : {}),
             ...(trouble ? { problem: trouble } : {}),
+            ...(notFor ? { not_for: notFor } : {}),
             ...(remind ? { remind } : {}),
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),

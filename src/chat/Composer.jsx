@@ -121,6 +121,14 @@ function ReviewFields({ group, open }) {
           aria-label="Any problem with it? (optional)"
         />
       )}
+      {share && (
+        <Input
+          name="notFor"
+          maxLength={120}
+          placeholder="Don't buy this if… (optional)"
+          aria-label="Don't buy this if… (optional)"
+        />
+      )}
       <Choices options={options} />
       {share && (
         <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">

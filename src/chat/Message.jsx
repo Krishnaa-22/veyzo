@@ -224,6 +224,11 @@ export default function Message({
               <RichText text={textOf(store, m)} term={term} />
               {meta && <Meta>{meta}</Meta>}
             </p>
+            {owner && review.notFor && (
+              <p className="mt-1.25 mb-0 border-l-2 border-l-cherry pl-2 text-[13px] leading-[1.4] [clear:both]">
+                <b>Don&apos;t buy if:</b> {review.notFor}
+              </p>
+            )}
             {owner && review.real && <ProblemVote review={review.id} after={0} />}
             {owner &&
               review.checkins?.map((c) => (

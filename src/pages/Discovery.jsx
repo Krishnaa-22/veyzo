@@ -7,6 +7,7 @@ import { DAY, budgetOf, daysOf, inr, productKey } from '../lib/format';
 import { nameInLink } from '../lib/productLink';
 import { copyText } from '../lib/clipboard';
 import { createQuery, recordQuery, tabRequest } from '../lib/queries';
+import Avoid from '../components/Avoid';
 import { verdictOf } from '../lib/liveChat';
 import { shareLink } from '../lib/requests';
 import { read, remove, write } from '../lib/storage';
@@ -780,6 +781,7 @@ function Community({ s, img, search, onRestart }) {
               ? 'No owner reviews count yet. Open the community and choose Invite people in its menu.'
               : 'No owner reviews count yet. Share the link to bring in people who own it.'}
         </p>
+        <Avoid list={result?.avoid} note="In the owners' own words" className="xl:text-[18px]" />
       </section>
     </main>
   );

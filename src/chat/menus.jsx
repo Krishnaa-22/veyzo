@@ -1,4 +1,5 @@
 /* What is inside each dropdown of the chat */
+import Avoid from '../components/Avoid';
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
 import { cancelInvite, invite, invitesOf } from '../lib/invitations';
@@ -205,6 +206,7 @@ export function Summary({ bubble, store, group }) {
         {verdict}
       </h2>
       <RequestText bubble={bubble} store={store} group={group} />
+      <Avoid list={ai.avoid} note="In the owners' own words" className="my-2 whitespace-normal" />
       {ready && (
         <p className={noteStyle}>
           The verdict follows from the ratings. Confidence: {ai.confidence}, from {count} reviews

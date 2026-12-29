@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
+import Avoid from '../components/Avoid';
 import ProblemVote from '../components/ProblemVote';
 import { Score } from '../components/WasRight';
 import RefreshButton from '../components/RefreshButton';
@@ -408,6 +409,7 @@ function Experiences() {
               <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal wrap-anywhere whitespace-pre-line xl:text-[18px]">
                 {r.body}
               </p>
+              <Avoid list={r.not_for ? [r.not_for] : []} />
               <ProblemVote review={r.id} after={0} />
               {r.checkins.map((c) => (
                 <div key={c.after} className="border-l-2 border-l-cherry pl-3.5">

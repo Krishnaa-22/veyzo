@@ -357,6 +357,8 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 publish: d.publish,
                 device: d.device,
                 problem: d.problem?.trim(),
+                /* the label already says it */
+                notFor: d.notFor?.trim().replace(/^(don['’]?t|do not) buy( this| it)?( if)?[\s:,]*/i, ''),
                 remind: d.remind,
                 picture: photo,
                 ...link,
