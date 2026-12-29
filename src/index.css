@@ -309,6 +309,11 @@
   }
 }
 
+@keyframes marqueeLeft {
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
 @keyframes marqueeUp {
   to {
     transform: translateY(calc(-100% - var(--gap)));

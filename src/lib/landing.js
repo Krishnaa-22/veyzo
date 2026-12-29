@@ -73,6 +73,18 @@ export const ASKS = [
   ['Fridge', 'What did the repair cost?'],
 ];
 
+/* What reviews look like: product, used for, rating, words, who should not buy it. Made up, and the page says so. */
+export const REVIEWS = [
+  ['Phone', '8 months', 4, 'Battery lasts all day and photos are sharp in daylight.', 'you play games for hours'],
+  ['Mixer', '2 years', 5, 'Grinds idli batter smooth. I use it almost every day.', 'you want a quiet one'],
+  ['Shoes', '6 months', 3, 'Light and comfortable, but the sole wears out quickly.', 'you walk a lot'],
+  ['Laptop', '1 year', 4, 'Quick for office work and the keyboard is nice.', 'you edit videos'],
+  ['Washing machine', '3 years', 4, 'Cleans well. It needed one repair in the second year.', 'you have low water pressure'],
+  ['Earphones', '4 months', 2, 'Good sound, but the left side stopped working.', 'you want them to last'],
+  ['Backpack', '1 year', 5, 'Survived the rainy season and the zips are still fine.', 'you carry a big laptop'],
+  ['Air cooler', '1 summer', 3, 'Nice on dry days, not much help when it is humid.', 'you live near the sea'],
+];
+
 export const QUESTIONS = [
   ['Which products can I ask about?', 'Any product you want to buy: phones, laptops, home appliances, shoes and more.'],
   [

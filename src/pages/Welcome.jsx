@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { LandingMark } from '../components/LandingIcon';
+import Appear from '../components/Appear';
 import Marquee from '../components/Marquee';
-import { ASKS, QUESTIONS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
+import { ASKS, QUESTIONS, REVIEWS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -24,6 +25,7 @@ export default function Welcome() {
         <Rules />
         <Xp />
         <Wall />
+        <Samples />
         <Questions />
       </main>
       <Closing />
@@ -601,7 +603,7 @@ function Wall() {
   const [paused, setPaused] = useState(false);
   const columns = [0, 1, 2].map((n) => ASKS.filter((_, i) => i % 3 === n));
   return (
-    <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="wall">
+    <section className="pb-5" aria-labelledby="wall">
       <div className="mx-auto grid w-[min(1240px,100%_-_40px)] grid-cols-[minmax(0px,1fr)_minmax(0px,1.35fr)] overflow-hidden rounded-[32px] bg-jet text-white max-lg:grid-cols-1">
         <div className="z-1 flex flex-col items-start justify-center p-[clamp(28px,4.5vw,64px)] max-lg:pb-7">
           <h2
@@ -646,6 +648,70 @@ function Wall() {
           <div className="pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-linear-to-r from-jet to-transparent" />
           <div className="pointer-events-none absolute inset-y-0 right-0 w-1/5 bg-linear-to-l from-jet to-transparent" />
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* Two rows of example reviews that pass each other, in a box that slides in. No names: nobody wrote them. */
+function Samples() {
+  const [paused, setPaused] = useState(false);
+  const half = REVIEWS.length / 2;
+  return (
+    <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="samples">
+      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+        <Appear>
+          <div className="overflow-hidden rounded-[32px] bg-pale py-[clamp(28px,4.5vw,64px)]">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-[clamp(28px,4.5vw,64px)]">
+              <div>
+                <h2
+                  className="my-0 font-display text-[clamp(44px,5vw,72px)] leading-[0.96] font-semibold text-balance uppercase"
+                  id="samples"
+                >
+                  What a review looks like
+                </h2>
+                <p className="mt-3 mb-0 font-hand text-[20px] leading-[1.32] font-normal text-muted">
+                  Examples, not real reviews. Yours can help the next buyer.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="cursor-pointer rounded-full border border-mist bg-white px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet motion-reduce:hidden"
+                onClick={() => setPaused(!paused)}
+              >
+                {paused ? 'Play' : 'Pause'}
+              </button>
+            </div>
+            <ul className="sr-only">
+              {REVIEWS.map(([product, used, rating, words, avoid]) => (
+                <li key={product}>
+                  Example: {product}, used {used}, {rating} out of 5. {words} Don't buy if {avoid}.
+                </li>
+              ))}
+            </ul>
+            <div className="relative mt-[clamp(24px,3vw,40px)] grid gap-4">
+              {[REVIEWS.slice(0, half), REVIEWS.slice(half)].map((row, n) => (
+                <Marquee key={n} across reverse={n === 1} paused={paused} seconds={44 + n * 8} repeat={3}>
+                  {row.map(([product, used, rating, words, avoid]) => (
+                    <div className="flex w-76 flex-col rounded-[22px] bg-white p-5 max-sm:w-66" key={product}>
+                      <p className="my-0 flex justify-between gap-3 text-[13px] text-muted">
+                        <span>Example · used {used}</span>
+                        <b className="font-semibold text-jet">{rating}/5</b>
+                      </p>
+                      <p className="mt-2 mb-0 font-display text-[24px] leading-[1.05] font-semibold">{product}</p>
+                      <p className="mt-2 mb-3 text-[15px] leading-[1.45]">{words}</p>
+                      <p className="mt-auto mb-0 border-t border-t-line pt-3 text-[14px] leading-[1.4]">
+                        <b className="font-semibold text-cherry">Don't buy if:</b> {avoid}
+                      </p>
+                    </div>
+                  ))}
+                </Marquee>
+              ))}
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-1/8 bg-linear-to-r from-pale to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-1/8 bg-linear-to-l from-pale to-transparent" />
+            </div>
+          </div>
+        </Appear>
       </div>
     </section>
   );
