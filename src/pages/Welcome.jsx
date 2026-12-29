@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon, { LandingMark } from '../components/LandingIcon';
 import Appear from '../components/Appear';
 import Marquee from '../components/Marquee';
-import { ASKS, QUESTIONS, REVIEWS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
+import { ASKS, QUESTIONS, RULES, SECTIONS, TRUST, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -25,7 +25,7 @@ export default function Welcome() {
         <Rules />
         <Xp />
         <Wall />
-        <Samples />
+        <Trust />
         <Questions />
       </main>
       <Closing />
@@ -653,12 +653,12 @@ function Wall() {
   );
 }
 
-/* Two rows of example reviews that pass each other, in a box that slides in. No names: nobody wrote them. */
-function Samples() {
+/* Two rows of promises that pass each other, in a box that slides in */
+function Trust() {
   const [paused, setPaused] = useState(false);
-  const half = REVIEWS.length / 2;
+  const half = TRUST.length / 2;
   return (
-    <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="samples">
+    <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="trusted">
       <div className="mx-auto w-[min(1240px,100%_-_40px)]">
         <Appear>
           <div className="overflow-hidden rounded-[32px] bg-pale py-[clamp(28px,4.5vw,64px)]">
@@ -666,12 +666,12 @@ function Samples() {
               <div>
                 <h2
                   className="my-0 font-display text-[clamp(44px,5vw,72px)] leading-[0.96] font-semibold text-balance uppercase"
-                  id="samples"
+                  id="trusted"
                 >
-                  What a review looks like
+                  Why you can trust Veyzo
                 </h2>
                 <p className="mt-3 mb-0 font-hand text-[20px] leading-[1.32] font-normal text-muted">
-                  Examples, not real reviews. Yours can help the next buyer.
+                  Not stars, not slogans. These are the rules Veyzo works by.
                 </p>
               </div>
               <button
@@ -683,26 +683,20 @@ function Samples() {
               </button>
             </div>
             <ul className="sr-only">
-              {REVIEWS.map(([product, used, rating, words, avoid]) => (
-                <li key={product}>
-                  Example: {product}, used {used}, {rating} out of 5. {words} Don't buy if {avoid}.
+              {TRUST.map(([title, about]) => (
+                <li key={title}>
+                  {title}. {about}
                 </li>
               ))}
             </ul>
             <div className="relative mt-[clamp(24px,3vw,40px)] grid gap-4">
-              {[REVIEWS.slice(0, half), REVIEWS.slice(half)].map((row, n) => (
+              {[TRUST.slice(0, half), TRUST.slice(half)].map((row, n) => (
                 <Marquee key={n} across reverse={n === 1} paused={paused} seconds={44 + n * 8} repeat={3}>
-                  {row.map(([product, used, rating, words, avoid]) => (
-                    <div className="flex w-76 flex-col rounded-[22px] bg-white p-5 max-sm:w-66" key={product}>
-                      <p className="my-0 flex justify-between gap-3 text-[13px] text-muted">
-                        <span>Example · used {used}</span>
-                        <b className="font-semibold text-jet">{rating}/5</b>
-                      </p>
-                      <p className="mt-2 mb-0 font-display text-[24px] leading-[1.05] font-semibold">{product}</p>
-                      <p className="mt-2 mb-3 text-[15px] leading-[1.45]">{words}</p>
-                      <p className="mt-auto mb-0 border-t border-t-line pt-3 text-[14px] leading-[1.4]">
-                        <b className="font-semibold text-cherry">Don't buy if:</b> {avoid}
-                      </p>
+                  {row.map(([title, about]) => (
+                    <div className="w-76 rounded-[22px] bg-white p-5.5 max-sm:w-66" key={title}>
+                      <span className="block h-1 w-9 rounded-full bg-cherry" />
+                      <p className="mt-4 mb-0 font-display text-[25px] leading-[1.05] font-semibold">{title}</p>
+                      <p className="mt-2 mb-0 text-[15px] leading-[1.45] text-muted">{about}</p>
                     </div>
                   ))}
                 </Marquee>
