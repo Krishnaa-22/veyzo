@@ -133,6 +133,12 @@ function ReviewFields({ group, open }) {
           Help others: let everyone on Veyzo find this review
         </label>
       )}
+      {share && (
+        <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">
+          <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="remind" />
+          Email me after 1, 6 and 12 months to ask if it's still good
+        </label>
+      )}
       {phone && (
         <label className="col-span-full flex cursor-pointer items-start gap-2 text-[13px] text-jet">
           <input className="m-0 size-4.5 shrink-0 accent-cherry" type="checkbox" name="device" value={phone.model} />

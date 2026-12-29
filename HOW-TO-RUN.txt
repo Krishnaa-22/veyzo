@@ -72,7 +72,11 @@ To switch it off, delete AI_KEY.
 
 CHECK-INS AND "SENT FROM THIS PHONE"
 ------------------------------------
-Owners are asked again 1, 6 and 12 months after a review, on the Share your experience page. No email is sent yet.
+Owners are asked again 1, 6 and 12 months after a review, on the Share your experience page. Those who ticked the box
+in the review also get an email. To switch the emails on:
+1. In Supabase, Edge Functions > Secrets: SMTP_USER (the Gmail address) and SMTP_PASS (its app password, no spaces).
+2. npx supabase functions deploy reminders --use-api --no-verify-jwt
+The database calls it every hour from 9:47 to 19:47 in India (Integrations > Cron > checkin-emails).
 The tick box "writing from this phone" shows only in Chrome and similar browsers on Android, on the https address or
 localhost, and only for phones in the table phone_models. To add one, in the SQL Editor:
    insert into public.phone_models values ('SM-A576%', 'Samsung Galaxy A57');

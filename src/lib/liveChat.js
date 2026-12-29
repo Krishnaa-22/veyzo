@@ -607,7 +607,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, remind, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -629,6 +629,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             publish,
             ...(device ? { device_model: device } : {}),
             ...(trouble ? { problem: trouble } : {}),
+            ...(remind ? { remind } : {}),
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,

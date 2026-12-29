@@ -260,7 +260,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     e.preventDefault();
     const form = new FormData(e.target);
     /* tag: the choices of the review form, of which there can be several */
-    const d = { ...Object.fromEntries(form), tags: form.getAll('tag').filter(Boolean), incentive: form.has('incentive'), publish: form.has('publish') };
+    const d = { ...Object.fromEntries(form), tags: form.getAll('tag').filter(Boolean), incentive: form.has('incentive'), publish: form.has('publish'), remind: form.has('remind') };
     const text = draft.text.trim();
     const { editing, reply, photo, mode } = draft;
     const s = latest();
@@ -357,6 +357,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 publish: d.publish,
                 device: d.device,
                 problem: d.problem?.trim(),
+                remind: d.remind,
                 picture: photo,
                 ...link,
               })

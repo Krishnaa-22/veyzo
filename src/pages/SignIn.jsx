@@ -289,7 +289,7 @@ function AuthPanel({ recovering }) {
     const problem = await sendReset(email.value.trim());
     setBusy(false);
     if (problem) refuse(problem);
-    else say('If this address has an account, a reset link is on its way. Open it in this same browser.');
+    else say('If this address has an account, a reset link is on its way. Open it in this same browser. Not there? Check your spam folder.');
   }
 
   /* the page moves on by itself once the password is changed */
@@ -420,12 +420,12 @@ function AuthPanel({ recovering }) {
             pending.isNew ? (
               <>
                 If <b className="wrap-anywhere text-jet">{pending.email}</b> is new to Veyzo, we have sent it a
-                confirmation link. Open the link to finish creating your account.
+                confirmation link. Open the link to finish creating your account. Not there? Check your spam folder.
               </>
             ) : (
               <>
                 <b className="wrap-anywhere text-jet">{pending.email}</b> is not confirmed yet. Open the link we sent
-                you, or ask for a new one.
+                you, or ask for a new one. Not there? Check your spam folder.
               </>
             )
           }

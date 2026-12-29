@@ -547,8 +547,10 @@ function Notifications({ notify }) {
     <section className="grid content-start gap-3">
       <Preference name="replies" label="Alert me to new replies in a community" notify={notify} />
       <Preference name="invites" label="Show pending count on Invitations" notify={notify} />
+      <Preference name="reminders" label="Email me the check-in reminders I asked for" notify={notify} />
       <p className="my-0 mt-2 max-w-[75ch] text-[13px] text-muted">
-        In-app only. No emails, texts or push messages are sent.
+        The first two are in-app only. We email you only the reminders you ticked in a review, three for each review at
+        most. No texts or push messages are sent.
       </p>
     </section>
   );

@@ -7,7 +7,7 @@ import { supabase } from './supabase';
 
 const SAVE_FAILED = 'We could not save that. Check your connection and try again.';
 const LOAD_FAILED = 'We could not load your profile. Check your connection and try again.';
-const DEFAULTS = { replies: true, invites: true, showName: false };
+const DEFAULTS = { replies: true, invites: true, showName: false, reminders: true };
 
 const mine = (key) => {
   const saved = read('localStorage', key, {});
@@ -72,7 +72,7 @@ export async function loadAccount() {
     const p = prefs.data;
     write('localStorage', 'veyzoPrefs', {
       uid: id,
-      ...(p ? { replies: p.reply_alerts, invites: p.invite_count, showName: p.show_name } : DEFAULTS),
+      ...(p ? { replies: p.reply_alerts, invites: p.invite_count, showName: p.show_name, reminders: p.checkin_emails !== false } : DEFAULTS),
     });
     changed();
     return '';
@@ -119,7 +119,7 @@ export async function saveProfile({ name, code, phone, city, pic }) {
 export async function savePref(name, on) {
   const id = currentUserId();
   if (!supabase || !id) return SAVE_FAILED;
-  const column = { replies: 'reply_alerts', invites: 'invite_count', showName: 'show_name' }[name];
+  const column = { replies: 'reply_alerts', invites: 'invite_count', showName: 'show_name', reminders: 'checkin_emails' }[name];
   try {
     const { error } = await supabase.from('preferences').upsert({ user_id: id, [column]: on });
     if (error) return SAVE_FAILED;
@@ -127,6 +127,20 @@ export async function savePref(name, on) {
     return '';
   } catch {
     return SAVE_FAILED;
+  }
+}
+
+/* The link at the end of a reminder. Works without signing in. Returns what went wrong, or ''. */
+export async function stopReminders(secret) {
+  const failed = 'That did not work. Check your connection and open the link again.';
+  if (!supabase) return failed;
+  try {
+    const { error } = await supabase.rpc('stop_checkin_emails', { secret });
+    if (error) return failed;
+    if (currentUserId()) loadAccount();
+    return '';
+  } catch {
+    return failed;
   }
 }
 
