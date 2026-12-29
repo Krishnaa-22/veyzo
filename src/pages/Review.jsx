@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import Avoid from '../components/Avoid';
+import Empty from '../components/Empty';
 import ProblemVote from '../components/ProblemVote';
 import { Score } from '../components/WasRight';
 import RefreshButton from '../components/RefreshButton';
@@ -209,15 +210,17 @@ function PublicGroups() {
   const me = getProfile();
   const match = (name, c) => name.toLowerCase().includes(text.toLowerCase()) && (cat === 'All' || c === cat);
   /* real requests from other members */
-  const [real, setReal] = useState([]);
+  const [real, setReal] = useState(null); // null while loading
+  const [problem, setProblem] = useState('');
   const load = useCallback(async () => {
-    const { data } = await listPublicRequests(currentUserId());
+    const { data, problem } = await listPublicRequests(currentUserId());
     if (data) setReal(data);
+    setProblem(data ? '' : problem || 'We could not load the requests. Check your connection and try again.');
   }, []);
   useEffect(() => {
     load();
   }, [load]);
-  const others = real.filter((r) => match(r.name, r.cat));
+  const others = (real || []).filter((r) => match(r.name, r.cat));
   const showMine = mine && match(mine.name, mine.cat);
 
   return (
@@ -273,9 +276,21 @@ function PublicGroups() {
             </Link>
           </section>
         ))}
-        {!others.length && !showMine && (
-          <p className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]">
-            {text || cat !== 'All' ? 'No public requests match your search.' : 'No open requests right now. Check again later.'}
+        {!others.length && !showMine && real && !problem && !text && cat === 'All' && (
+          <Empty
+            title="Nobody is asking right now"
+            main={['Ask about a product', '/discovery' + search]}
+            other={['Read experiences', '/review/find' + search]}
+          >
+            Thinking of buying something? Ask first. Your request shows up here, and people who own it can answer.
+          </Empty>
+        )}
+        {!others.length && !showMine && (!real || problem || text || cat !== 'All') && (
+          <p
+            className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
+            role="status"
+          >
+            {problem || (real ? 'No public requests match your search.' : 'Loading…')}
           </p>
         )}
       </div>
@@ -300,6 +315,9 @@ function Experiences() {
   const [found, setFound] = useState({ state: 'loading', list: [], problem: '' });
   const [notes, setNotes] = useState({}); // what happened to a card, by review
   const category = cat === 'All' ? '' : cat;
+  const { search } = useLocation();
+  /* no review at all, and not only none for this search */
+  const nothing = found.state === 'ready' && !found.problem && !found.list.length && !text && !category && purpose === ANY;
 
   useEffect(() => {
     let here = true;
@@ -430,7 +448,17 @@ function Experiences() {
             </div>
           </section>
         ))}
-        {!found.list.length && (
+        {nothing && (
+          <Empty
+            title="Be the first to help someone"
+            main={['See who is asking', '/review/temp' + search]}
+            other={['Ask about a product', '/discovery' + search]}
+          >
+            Own a phone, a mixer, a pair of shoes? Answer someone who wants to buy one, and tick “Help others” so that
+            everyone on Veyzo can find your review here.
+          </Empty>
+        )}
+        {!found.list.length && !nothing && (
           <p
             className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
             role="status"
@@ -438,9 +466,7 @@ function Experiences() {
             {found.problem ||
               (found.state === 'loading'
                 ? 'Loading…'
-                : text || category || purpose !== ANY
-                  ? 'No reviews match your search yet.'
-                  : 'Nobody has shared a review with everyone yet.')}
+                : 'No reviews match your search yet.')}
           </p>
         )}
       </div>

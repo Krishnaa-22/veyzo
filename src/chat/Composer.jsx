@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { authorOf, briefOf } from '../lib/chat';
 import { choicesFor, thisPhone } from '../lib/liveChat';
 import ChatIcon from './ChatIcon';
@@ -217,9 +218,10 @@ export default function Composer({
   if (more && mode !== 'Review') setMore(false); // the next review starts short again
 
   function showMore() {
-    setMore(true);
+    /* at once, so that nothing typed in the meantime ends up in another box */
+    flushSync(() => setMore(true));
     /* the button is gone, so go on with the first of the new boxes */
-    requestAnimationFrame(() => (formRef.current?.elements.notFor || formRef.current?.elements.variant)?.focus());
+    (formRef.current.elements.notFor || formRef.current.elements.variant)?.focus();
   }
 
   const nothing = !text.trim() && !photo && !(editing && target?.img);
