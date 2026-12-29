@@ -499,7 +499,7 @@ function Afterwards() {
         <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
           Most reviews are written once and forgotten. We go back and ask.
         </p>
-        <ul className="mt-[clamp(36px,5vw,64px)] mb-0 grid list-none grid-cols-3 gap-5 pl-0 max-lg:grid-cols-1">
+        <Deal as="ul" className="mt-[clamp(36px,5vw,64px)] mb-0 grid list-none grid-cols-3 gap-5 pl-0 max-lg:grid-cols-1">
           <Step title="Who should avoid it" about="Owners say who it's wrong for, in their own words.">
             {['you play games for hours', 'you want good photos at night'].map((words) => (
               <p className="my-0 rounded-[14px] bg-white px-4 py-3 leading-[1.4]" key={words}>
@@ -527,7 +527,7 @@ function Afterwards() {
               <span className={answer + 'bg-white'}>No</span>
             </div>
           </Step>
-        </ul>
+        </Deal>
         <p className="mt-5 mb-0 text-[14px] text-muted">Examples, not real results</p>
       </Appear>
     </section>
