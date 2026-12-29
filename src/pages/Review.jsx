@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
+import ProblemVote from '../components/ProblemVote';
 import RefreshButton from '../components/RefreshButton';
 import Select from '../components/Select';
 import Topbar from '../components/Topbar';
@@ -405,10 +406,12 @@ function Experiences() {
               <p className="my-0 max-w-[75ch] font-label text-[16px] leading-[1.5] font-normal wrap-anywhere whitespace-pre-line xl:text-[18px]">
                 {r.body}
               </p>
+              <ProblemVote review={r.id} after={0} />
               {r.checkins.map((c) => (
                 <div key={c.after} className="border-l-2 border-l-cherry pl-3.5">
                   <p className="my-0 text-[13px] text-muted">{laterTitle(c)}</p>
                   <p className="my-0 text-[15px] leading-[1.5] wrap-anywhere xl:text-[17px]">{laterText(c)}</p>
+                  {c.problems && <ProblemVote review={r.id} after={c.after} />}
                 </div>
               ))}
               {notes[r.id] ? (

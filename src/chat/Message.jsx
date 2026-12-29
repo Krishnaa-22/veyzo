@@ -14,6 +14,7 @@ import {
   textOf,
   toneOf,
 } from '../lib/chat';
+import ProblemVote from '../components/ProblemVote';
 import ChatIcon from './ChatIcon';
 
 const noteStyle =
@@ -223,14 +224,17 @@ export default function Message({
               <RichText text={textOf(store, m)} term={term} />
               {meta && <Meta>{meta}</Meta>}
             </p>
+            {owner && review.real && <ProblemVote review={review.id} after={0} />}
             {owner &&
               review.checkins?.map((c) => (
-                <p
-                  key={c.after}
-                  className="mt-1.25 mb-0 border-l-2 border-l-cherry pl-2 text-[13px] leading-[1.4] [clear:both]"
-                >
-                  <b>{laterTitle(c)}:</b> {laterText(c)}
-                </p>
+                <Fragment key={c.after}>
+                  <p
+                    className="mt-1.25 mb-0 border-l-2 border-l-cherry pl-2 text-[13px] leading-[1.4] [clear:both]"
+                  >
+                    <b>{laterTitle(c)}:</b> {laterText(c)}
+                  </p>
+                  {c.problems && <ProblemVote review={review.id} after={c.after} />}
+                </Fragment>
               ))}
             {m.reported && <p className={noteStyle}>Reported. The moderators will look at it.</p>}
             {reactions.length > 0 && (

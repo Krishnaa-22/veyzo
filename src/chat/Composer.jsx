@@ -113,6 +113,14 @@ function ReviewFields({ group, open }) {
         ))}
       </Select>
       <Input name="features" placeholder="Feature ratings, e.g. Camera 4/5" aria-label="Feature ratings" />
+      {share && (
+        <Input
+          name="problem"
+          maxLength={300}
+          placeholder="Any problem with it? (optional)"
+          aria-label="Any problem with it? (optional)"
+        />
+      )}
       <Choices options={options} />
       {share && (
         <label className="col-span-full flex cursor-pointer items-center gap-2 text-[13px] text-jet">

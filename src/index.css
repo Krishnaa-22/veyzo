@@ -219,6 +219,19 @@
   }
 }
 
+/* a new number rolls in, from below when it went up and from above when it went down */
+@keyframes rollUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes rollDown {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 @keyframes drop {
   from {
     opacity: 0;

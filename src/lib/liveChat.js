@@ -242,6 +242,32 @@ export async function sendCheckin(review, answer) {
   return problem || (data ? '' : 'This check-in was already answered.');
 }
 
+/* The problems owners named, with the votes on them: [{ review, about, after, problem, same, other, mine, can_vote }].
+   Cards that ask within the same moment share one question to the server. */
+let asked = null;
+export function problemsOf(review) {
+  if (!asked) {
+    const ids = new Set();
+    const answer = new Promise((done) => {
+      setTimeout(async () => {
+        asked = null;
+        const all = [...ids];
+        const parts = [];
+        for (let i = 0; i < all.length; i += 200) parts.push(all.slice(i, i + 200));
+        const rows = await Promise.all(parts.map((reviews) => ask(() => supabase.rpc('problems_of', { reviews }), FAILED)));
+        done(rows.flatMap(({ data }) => data || []));
+      }, 20);
+    });
+    asked = { ids, answer };
+  }
+  asked.ids.add(review);
+  return asked.answer.then((rows) => rows.filter((row) => row.review === review));
+}
+
+/* same: true, false, or null to take the vote back. Returns whether it was saved. */
+export const voteProblem = async (review, about, same) =>
+  !!(await ask(() => supabase.rpc('vote_problem', { review, about, same }), FAILED)).data;
+
 /* What the browser says the phone is called, or ''. Only Chromium browsers on Android tell. */
 async function deviceModel() {
   try {
@@ -581,7 +607,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -602,6 +628,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             incentive,
             publish,
             ...(device ? { device_model: device } : {}),
+            ...(trouble ? { problem: trouble } : {}),
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),
         NOT_POSTED,
