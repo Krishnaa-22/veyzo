@@ -233,6 +233,26 @@
       #0b0b0c 100%
     );
   }
+  /* around a red button: the same shine in red */
+  .ring-red::before,
+  .ring-red::after {
+    background: conic-gradient(
+      from var(--turn),
+      #3a0209 0%,
+      #7d0a1c 9%,
+      #ffd9de 14%,
+      #f0566d 18%,
+      #5a0613 30%,
+      #8d0d22 44%,
+      #ff9dab 53%,
+      #d92b45 58%,
+      #3a0209 70%,
+      #7d0a1c 82%,
+      #ffd9de 88%,
+      #c8102e 92%,
+      #3a0209 100%
+    );
+  }
   /* fine edges, so that the dark parts are still a ring on black */
   .chrome-ring::before {
     box-shadow:

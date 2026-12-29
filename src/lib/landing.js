@@ -2,6 +2,7 @@
 export const SECTIONS = [
   ['how', 'How it works'],
   ['verdicts', 'Verdicts'],
+  ['xp', 'XP'],
   ['questions', 'Questions'],
 ];
 
@@ -36,15 +37,13 @@ export const VERDICTS = [
   },
 ];
 
-export const RULES = [
-  ['heart', 'Likes and popularity', "A popular message is still one person's experience."],
-  ['star', "A reviewer's rank", "Rank thanks people for helping. It doesn't make their opinion count for more."],
-  ['tag', 'Prices people share', 'Offers show who posted them and when, and stay marked as unverified.'],
-  [
-    'lock',
-    'Reviews kept private',
-    'A review stays inside its group unless the person who wrote it agrees to publish it.',
-  ],
+export const XP = [
+  'Original review',
+  'About the right product',
+  'Useful detail',
+  'First-hand use',
+  'Helped the person asking',
+  'Helped the community',
 ];
 
 /* Questions people could ask, not things anybody said: there are no names beside them */
@@ -72,6 +71,8 @@ export const TRUST = [
   ['We check ourselves', 'Buyers tell us if our advice was right. We show the wrong ones too.'],
   ['Bad reviews stay', 'We hide spam, abuse, fakes and private details, not honest bad news.'],
   ['You choose who sees it', 'Your review stays in its group unless you agree to share it.'],
+  ["Likes don't decide", "A popular message is still one person's experience."],
+  ['Rank gives no extra vote', 'XP thanks people for helping. It never makes their opinion count for more.'],
   ["We don't sell your data", 'Not to brands, not to shops, not to anyone.'],
 ];
 
@@ -92,9 +93,5 @@ export const QUESTIONS = [
   [
     "What if there aren't enough reviews?",
     'The verdict says "Insufficient evidence" and shows what is missing. Veyzo doesn\'t guess a score.',
-  ],
-  [
-    'What is XP?',
-    'Thanks for being useful. When members mark your review as helpful, you get 5 XP, up to 30 for one review. It moves you up the ranks, but never changes a verdict.',
   ],
 ];

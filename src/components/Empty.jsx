@@ -9,7 +9,7 @@ export default function Empty({ title, children, main, other }) {
       </h2>
       <p className="mt-3.5 mb-0 max-w-[34em] text-[16px] leading-[1.5] text-muted xl:text-[18px]">{children}</p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <span className="chrome-ring">
+        <span className="chrome-ring ring-red">
           <Link
             className="inline-flex min-h-12 items-center justify-center rounded-full bg-cherry px-6 text-[15px] font-semibold text-white no-underline transition-[background] hover:bg-cherry-deep"
             to={main[1]}

@@ -4,7 +4,7 @@ import Icon, { LandingMark } from '../components/LandingIcon';
 import Appear from '../components/Appear';
 import Deal from '../components/Deal';
 import Marquee from '../components/Marquee';
-import { ASKS, QUESTIONS, RULES, SECTIONS, TRUST, VERDICTS } from '../lib/landing';
+import { ASKS, QUESTIONS, SECTIONS, TRUST, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -24,7 +24,7 @@ export default function Welcome() {
         <Verdicts />
         <Afterwards />
         <TwoWays />
-        <Rules />
+        <Xp />
         <Wall />
         <Trust />
         <Questions />
@@ -201,7 +201,7 @@ function Hero() {
           reasons.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3.5 max-sm:flex-col max-sm:items-center">
-          <span className={ringStyle}>
+          <span className={`${ringStyle} ring-red`}>
             <Link className={mainLinkStyle} to="/signin">
               Ask about a product
             </Link>
@@ -553,25 +553,27 @@ function TwoWays() {
   );
 }
 
-function Rules() {
+function Xp() {
   return (
-    <section className="py-[clamp(72px,9vw,136px)]" id="trust">
+    <section className="scroll-mt-16 py-[clamp(72px,9vw,136px)]" id="xp">
       <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
-        <h2 className={headlineStyle}>What can't sway a verdict</h2>
-        <ul className="mt-[clamp(32px,4vw,56px)] mb-0 grid list-none grid-cols-2 gap-x-[clamp(28px,5vw,80px)] gap-y-0 pl-0 max-sm:grid-cols-1">
-          {RULES.map(([icon, title, about]) => (
-            <li className="flex gap-5 border-t border-t-line py-7" key={title}>
-              <Icon
-                className="size-[1em] shrink-0 fill-none stroke-current stroke-[1.8] text-[34px] text-cherry [stroke-linecap:round] [stroke-linejoin:round]"
-                name={icon}
-              />
-              <div>
-                <h3 className="my-0 font-display text-[27px] leading-[1.05] font-semibold">{title}</h3>
-                <p className="mt-1.5 mb-0 font-hand text-[20px] leading-[1.32] font-normal text-muted">{about}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="grid grid-cols-[auto_minmax(0px,1fr)] items-center gap-[clamp(28px,5vw,80px)] max-lg:grid-cols-1">
+          <strong className="font-display text-[clamp(92px,13.6vw,188px)] leading-[0.96] font-semibold">30 XP</strong>
+          <div>
+            <p className="mt-0 mb-4.5 font-hand text-[20px] leading-[1.32] font-normal text-muted">
+              The most one review can ever earn. You get there by being useful, and disagreeing with the verdict costs
+              you nothing. XP moves you up 15 ranks, from Rookie to Veyzo Icon.
+            </p>
+            <ul className="my-0 grid list-none grid-cols-3 gap-2.5 pl-0 max-sm:grid-cols-2">
+              {XP.map((reason) => (
+                <li className="rounded-[18px] bg-pale px-4.5 py-4 leading-[1.35] font-medium" key={reason}>
+                  <b className="block text-[22px] text-cherry">5</b>
+                  {reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </Appear>
     </section>
   );
@@ -726,7 +728,7 @@ function Closing() {
           Start with the product you keep going back to look at.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3.5 max-sm:flex-col max-sm:items-center">
-          <span className={ringStyle}>
+          <span className={`${ringStyle} ring-red`}>
             <Link className={mainLinkStyle} to="/signin">
               Ask about a product
             </Link>
