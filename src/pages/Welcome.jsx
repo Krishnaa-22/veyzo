@@ -338,7 +338,7 @@ function Step({ title, about, children }) {
 function HowItWorks() {
   return (
     <section className="py-[clamp(72px,9vw,136px)]" id="how">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
         <h2 className={headlineStyle}>From question to answer</h2>
         <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
           Star ratings can't tell you if a phone's camera is good enough for you. A few people who own it can.
@@ -384,7 +384,7 @@ function HowItWorks() {
             <ArtField label="Against">Low-light photos</ArtField>
           </Step>
         </ol>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -405,7 +405,7 @@ function Verdicts() {
 
   return (
     <section className="bg-jet py-[clamp(72px,9vw,136px)] text-white" id="verdicts">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
         <h2 className={headlineStyle}>Four honest answers</h2>
         <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-mist">
           Including the one most sites never give you: we don't know enough yet.
@@ -452,7 +452,7 @@ function Verdicts() {
             <p className="my-0 pt-5.5 text-[14px] text-muted">Example of how a verdict reads, not a real result</p>
           </div>
         </div>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -493,7 +493,7 @@ function Afterwards() {
   const answer = 'rounded-full px-5 py-2.75 font-semibold ';
   return (
     <section className="py-[clamp(72px,9vw,136px)]" id="afterwards">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
         <h2 className={headlineStyle}>We don't stop at the verdict</h2>
         <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
           Most reviews are written once and forgotten. We go back and ask.
@@ -528,7 +528,7 @@ function Afterwards() {
           </Step>
         </ul>
         <p className="mt-5 mb-0 text-[14px] text-muted">Examples, not real results</p>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -556,7 +556,7 @@ function TwoWays() {
 function Rules() {
   return (
     <section className="py-[clamp(72px,9vw,136px)]" id="trust">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
         <h2 className={headlineStyle}>What can't sway a verdict</h2>
         <ul className="mt-[clamp(32px,4vw,56px)] mb-0 grid list-none grid-cols-2 gap-x-[clamp(28px,5vw,80px)] gap-y-0 pl-0 max-sm:grid-cols-1">
           {RULES.map(([icon, title, about]) => (
@@ -572,7 +572,7 @@ function Rules() {
             </li>
           ))}
         </ul>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -580,7 +580,7 @@ function Rules() {
 function Xp() {
   return (
     <section className="scroll-mt-16 py-[clamp(72px,9vw,136px)] pt-0" id="xp">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
         <div className="mt-[clamp(44px,6vw,80px)] grid grid-cols-[auto_minmax(0px,1fr)] items-center gap-[clamp(28px,5vw,80px)] border-t border-t-line pt-[clamp(32px,4vw,56px)] max-lg:grid-cols-1">
           <strong className="font-display text-[clamp(92px,13.6vw,188px)] leading-[0.96] font-semibold">30 XP</strong>
           <div>
@@ -598,7 +598,7 @@ function Xp() {
             </ul>
           </div>
         </div>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -609,7 +609,8 @@ function Wall() {
   const columns = [0, 1, 2].map((n) => ASKS.filter((_, i) => i % 3 === n));
   return (
     <section className="pb-5" aria-labelledby="wall">
-      <div className="mx-auto grid w-[min(1240px,100%_-_40px)] grid-cols-[minmax(0px,1fr)_minmax(0px,1.35fr)] overflow-hidden rounded-[32px] bg-jet text-white max-lg:grid-cols-1">
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
+        <div className="grid grid-cols-[minmax(0px,1fr)_minmax(0px,1.35fr)] overflow-hidden rounded-[32px] bg-jet text-white max-lg:grid-cols-1">
         <div className="z-1 flex flex-col items-start justify-center p-[clamp(28px,4.5vw,64px)] max-lg:pb-7">
           <h2
             className="my-0 font-display text-[clamp(44px,5vw,72px)] leading-[0.96] font-semibold text-balance uppercase"
@@ -653,7 +654,8 @@ function Wall() {
           <div className="pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-linear-to-r from-jet to-transparent" />
           <div className="pointer-events-none absolute inset-y-0 right-0 w-1/5 bg-linear-to-l from-jet to-transparent" />
         </div>
-      </div>
+        </div>
+      </Appear>
     </section>
   );
 }
@@ -664,8 +666,7 @@ function Trust() {
   const half = TRUST.length / 2;
   return (
     <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="trusted">
-      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
-        <Appear>
+      <Appear className="mx-auto w-[min(1240px,100%_-_40px)]">
           <div className="overflow-hidden rounded-[32px] bg-pale py-[clamp(28px,4.5vw,64px)]">
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-[clamp(28px,4.5vw,64px)]">
               <div>
@@ -710,8 +711,7 @@ function Trust() {
               <div className="pointer-events-none absolute inset-y-0 right-0 w-1/8 bg-linear-to-l from-pale to-transparent" />
             </div>
           </div>
-        </Appear>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -719,7 +719,7 @@ function Trust() {
 function Questions() {
   return (
     <section className="bg-pale py-[clamp(72px,9vw,136px)]" id="questions">
-      <div className="mx-auto grid w-[min(1240px,100%_-_40px)] grid-cols-[minmax(0px,1fr)_minmax(0px,1.4fr)] gap-[clamp(28px,5vw,80px)] max-lg:grid-cols-1">
+      <Appear className="mx-auto grid w-[min(1240px,100%_-_40px)] grid-cols-[minmax(0px,1fr)_minmax(0px,1.4fr)] gap-[clamp(28px,5vw,80px)] max-lg:grid-cols-1">
         <h2 className={headlineStyle}>Questions</h2>
         <div>
           {QUESTIONS.map(([question, answer], i) => (
@@ -735,7 +735,7 @@ function Questions() {
             </details>
           ))}
         </div>
-      </div>
+      </Appear>
     </section>
   );
 }
@@ -744,7 +744,7 @@ function Closing() {
   return (
     <section className="relative overflow-hidden bg-jet py-[clamp(72px,9vw,136px)] text-center text-white">
       <div className="pointer-events-none absolute inset-x-[-10%] inset-y-0 bg-transparent bg-cloud bg-[length:100%_100%] bg-center bg-no-repeat opacity-40" />
-      <div className="relative mx-auto w-[min(1240px,100%_-_40px)]">
+      <Appear className="relative mx-auto w-[min(1240px,100%_-_40px)]">
         <h2 className="my-0 font-display text-[clamp(58px,11.5vw,175px)] leading-[0.96] font-semibold text-balance whitespace-normal uppercase">
           Know before you buy
         </h2>
@@ -758,7 +758,7 @@ function Closing() {
             </Link>
           </span>
         </div>
-      </div>
+      </Appear>
     </section>
   );
 }

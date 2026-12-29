@@ -250,6 +250,36 @@
   }
 }
 
+/* What components/Appear.jsx shows: its children come in one after another, and so do the cards of a list in it */
+@media (prefers-reduced-motion: no-preference) {
+  @layer components {
+    .appear > *,
+    .appear > :is(ul, ol) > li {
+      transition:
+        opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+        translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .appear:not([data-seen]) > *,
+    .appear:not([data-seen]) > :is(ul, ol) > li {
+      opacity: 0;
+      translate: 0 44px;
+    }
+    .appear > :nth-child(2) {
+      transition-delay: 0.1s;
+    }
+    .appear > :nth-child(n + 3),
+    .appear > :is(ul, ol) > :nth-child(1) {
+      transition-delay: 0.18s;
+    }
+    .appear > :is(ul, ol) > :nth-child(2) {
+      transition-delay: 0.3s;
+    }
+    .appear > :is(ul, ol) > :nth-child(n + 3) {
+      transition-delay: 0.42s;
+    }
+  }
+}
+
 /* ---- Animations ---- */
 @keyframes turn {
   to {
