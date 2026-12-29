@@ -9,6 +9,7 @@ import Account from './pages/Account';
 import SharedRequest from './pages/SharedRequest';
 import Privacy from './pages/Privacy';
 import Stop from './pages/Stop';
+import Reports from './pages/Reports';
 import RequireAuth from './auth/RequireAuth';
 
 /* A new page starts at the top; Back returns to where you were. */
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/gateway" element={<Gateway />} />
           <Route path="/discovery" element={<Discovery />} />
           <Route path="/review/*" element={<Review />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/account/*" element={<Account />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

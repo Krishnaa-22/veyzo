@@ -84,7 +84,9 @@ The code is under Settings > About phone > Model number. % stands for any letter
 
 MODERATING
 ----------
-In the Supabase SQL Editor, one line at a time:
+Moderators have a page for this: Account > Settings > Reports. To make someone a moderator, in the SQL Editor:
+   insert into public.moderators (user_id) select id from auth.users where email = '<their email>';
+Without the page, in the SQL Editor, one line at a time:
    select * from private.open_reports;                          what was reported
    select private.moderate('<report id>', 'hide', 'why');       nobody sees it any more
    select private.moderate('<report id>', 'dismiss', 'why');    it may stay

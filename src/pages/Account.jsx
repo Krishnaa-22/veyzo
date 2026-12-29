@@ -10,6 +10,7 @@ import { eraseQueries } from '../lib/queries';
 import { accountDeleted, useAuth } from '../auth/auth';
 import { cropSquare } from '../lib/image';
 import { myReviews } from '../lib/liveChat';
+import { reportsWaiting } from '../lib/reports';
 import { usePage } from '../lib/usePage';
 
 const titleStyle =
@@ -464,8 +465,11 @@ function Settings({ notify }) {
   const { profile, problem } = useProfile();
   /* the reviews you wrote in real communities; null until they are loaded */
   const [reviews, setReviews] = useState(null);
+  /* how many reports are waiting; null for everyone who does not moderate */
+  const [waiting, setWaiting] = useState(null);
   useEffect(() => {
     let here = true;
+    reportsWaiting().then((count) => here && setWaiting(count));
     myReviews().then(({ data }) => here && data && setReviews(data));
     return () => {
       here = false;
@@ -531,6 +535,14 @@ function Settings({ notify }) {
           Manage notifications
         </Link>
       </section>
+      {waiting !== null && (
+        <section className={sectionStyle}>
+          <h2 className={titleStyle}>Moderating</h2>
+          <Link className={linkButtonStyle} to="/reports">
+            Reports{waiting ? ` (${waiting})` : ''}
+          </Link>
+        </section>
+      )}
       <button
         className="cursor-pointer justify-self-start rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:text-white xl:col-span-full"
         type="button"
