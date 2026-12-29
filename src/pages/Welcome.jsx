@@ -10,6 +10,7 @@ const headlineStyle =
   'uppercase whitespace-normal text-balance my-0 font-display text-[clamp(46px,7.3vw,100px)] font-semibold leading-[0.96]';
 const mainLinkStyle =
   'inline-flex items-center justify-center px-7 min-h-13.5 rounded-full bg-cherry text-white font-semibold no-underline transition-[background] focus-visible:outline-white hover:bg-cherry-deep max-sm:w-[min(280px,100%)]';
+const ringStyle = 'chrome-ring max-sm:w-[min(292px,100%)]';
 /* Landing page */
 export default function Welcome() {
   usePage('welcome', 'Veyzo | Ask someone who owns it', 'width=device-width, initial-scale=1, viewport-fit=cover');
@@ -200,15 +201,19 @@ function Hero() {
           reasons.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3.5 max-sm:flex-col max-sm:items-center">
-          <Link className={mainLinkStyle} to="/signin">
-            Ask about a product
-          </Link>
-          <Link
-            className="inline-flex min-h-13.5 items-center justify-center rounded-full bg-transparent px-7 font-semibold text-white no-underline shadow-[0px_0px_0px_1.5px_inset_currentcolor] transition-[background] hover:bg-white hover:text-jet focus-visible:outline-white max-sm:w-[min(280px,100%)]"
-            to="/signin"
-          >
-            Write a review
-          </Link>
+          <span className={ringStyle}>
+            <Link className={mainLinkStyle} to="/signin">
+              Ask about a product
+            </Link>
+          </span>
+          <span className={ringStyle}>
+            <Link
+              className="inline-flex min-h-13.5 items-center justify-center rounded-full bg-jet px-7 font-semibold text-white no-underline transition-[background,color] hover:bg-white hover:text-jet focus-visible:outline-white max-sm:w-[min(280px,100%)]"
+              to="/signin"
+            >
+              Write a review
+            </Link>
+          </span>
         </div>
         <SampleChat />
         <p className="mt-4.5 mb-0 pb-7 text-[14px] text-muted">Sample conversation</p>
@@ -747,9 +752,11 @@ function Closing() {
           Start with the product you keep going back to look at.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3.5 max-sm:flex-col max-sm:items-center">
-          <Link className={mainLinkStyle} to="/signin">
-            Ask about a product
-          </Link>
+          <span className={ringStyle}>
+            <Link className={mainLinkStyle} to="/signin">
+              Ask about a product
+            </Link>
+          </span>
         </div>
       </div>
     </section>

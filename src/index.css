@@ -193,7 +193,69 @@
   }
 }
 
+/* A ring of dark metal around a button. The light runs around it, and is brighter under the mouse. */
+@property --turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+@layer components {
+  .chrome-ring {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 999px;
+    animation: turn 5s linear infinite;
+  }
+  .chrome-ring::before,
+  .chrome-ring::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--turn),
+      #0b0b0c 0%,
+      #2c2d31 9%,
+      #fff 14%,
+      #8a8d93 18%,
+      #0b0b0c 30%,
+      #232428 44%,
+      #dcdde0 53%,
+      #5e6167 58%,
+      #0b0b0c 70%,
+      #2c2d31 82%,
+      #fff 88%,
+      #55575c 92%,
+      #0b0b0c 100%
+    );
+  }
+  /* fine edges, so that the dark parts are still a ring on black */
+  .chrome-ring::before {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.28),
+      inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  }
+  .chrome-ring::after {
+    z-index: -2;
+    filter: blur(12px);
+    opacity: 0.35;
+    transition: opacity 0.35s ease;
+  }
+  .chrome-ring:is(:hover, :focus-within)::after {
+    opacity: 1;
+  }
+}
+
 /* ---- Animations ---- */
+@keyframes turn {
+  to {
+    --turn: 360deg;
+  }
+}
 @keyframes blurReveal {
   from {
     opacity: 0;
