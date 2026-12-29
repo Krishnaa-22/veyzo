@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { dueCheckins, sendCheckin } from '../lib/liveChat';
+import { missingIn } from '../lib/faults';
+import { BrokeQuestion } from './Broke';
 import WasRight from './WasRight';
 
 const pillStyle =
@@ -21,7 +23,7 @@ const AGAIN = [
   [true, 'Yes'],
   [false, 'No'],
 ];
-const EMPTY = { gone: false, happy: '', why: '', again: null, problems: '' };
+const EMPTY = { gone: false, happy: '', why: '', again: null, problems: '', broke: null };
 
 export function Question({ title, options, value, onPick }) {
   return (
@@ -122,15 +124,17 @@ export default function CheckIn() {
 
   async function send() {
     if (busy) return;
-    const { gone, happy, why, again, problems } = answer;
+    const { gone, happy, why, again, problems, broke } = answer;
     if (gone ? !why : !happy) return setProblem(gone ? 'Choose what happened to it.' : 'Choose whether you are still happy with it.');
     if (again === null) return setProblem('Choose whether you would buy it again.');
+    if (missingIn(broke)) return setProblem(missingIn(broke));
     setBusy(true);
     const wrong = await sendCheckin(now.id, {
       again,
       happy: gone ? null : happy,
       gone: gone ? why : null,
       problems: problems.trim(),
+      ...(broke ? { broke } : {}),
     });
     setBusy(false);
     if (wrong) return setProblem(wrong);
@@ -172,6 +176,12 @@ export default function CheckIn() {
           <Question title="Still happy with it?" options={HAPPY} value={answer.happy} onPick={(happy) => set({ happy })} />
         )}
         <Question title="Would you buy it again?" options={AGAIN} value={answer.again} onPick={(again) => set({ again })} />
+        <BrokeQuestion
+          title="Did anything go wrong since your review? (optional)"
+          value={answer.broke}
+          onChange={(broke) => set({ broke })}
+          category={now.category}
+        />
         <label className="grid gap-2 text-[15px]">
           What broke or got worse? (optional)
           <input

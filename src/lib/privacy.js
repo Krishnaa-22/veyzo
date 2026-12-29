@@ -17,7 +17,7 @@ export const PRIVACY = [
       'Your profile, only if you fill it in: phone number, city and profile photo.',
       'Your requests: the product, budget, what matters to you, and any note you add.',
       'What you do in communities: messages, reviews, photos, links, prices, reactions, helpful votes and reports.',
-      'Details you add to a review, if you want to: what you use the product for, how much, and whether you are, for example, a student. Also whether you got it free or were paid.',
+      'Details you add to a review, if you want to: what you use the product for, how much, and whether you are, for example, a student. Also whether something went wrong with it, and whether you got it free or were paid.',
       'What we advised when your request closed, and what you answer when we ask later whether you bought it and whether we were right. Others see only how many people gave each answer.',
       'Whether you asked us to email you about a product or a request later, and which of these emails were sent. They go to the address you sign in with, through Google\u2019s Gmail. Every one has a link that stops them.',
       'Whether you tapped “Same here” or “Not for me” on a problem somebody else named. Others see only the numbers.',

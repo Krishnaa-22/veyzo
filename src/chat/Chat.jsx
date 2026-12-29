@@ -1,6 +1,7 @@
 /* Community chat, laid out like a group chat.
    Every option opens as a dropdown next to what was pressed; nothing opens in a separate window.
    Chats of real requests live in the database (see lib/liveChat.js); chats of older requests are in this browser only. */
+import { missingIn } from '../lib/faults';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayName } from '../lib/account';
 import { findReview, isClosed, membersOf, textOf, timeLeft, wantsReplyAlerts } from '../lib/chat';
@@ -256,7 +257,8 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     if (what === 'mode') setMode('');
   }
 
-  function submit(e) {
+  /* broke: what went wrong, from the review form */
+  function submit(e, broke) {
     e.preventDefault();
     const form = new FormData(e.target);
     /* tag: the choices of the review form, of which there can be several */
@@ -265,7 +267,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
     const { editing, reply, photo, mode } = draft;
     const s = latest();
     if (isClosed(s, group)) return tick((n) => n + 1);
-    if (live) return submitLive(e.target, d, text);
+    if (live) return submitLive(e.target, { ...d, broke }, text);
 
     if (editing) {
       const m = message(editing);
@@ -338,6 +340,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
       if (mode) say('Write your message first.');
       return;
     }
+    if (review && missingIn(d.broke)) return say(missingIn(d.broke));
     if (!editing || text !== textOf(latest(), message(editing))) {
       const kind = mode ? 'suggestion' : reply ? 'reply' : 'question';
       sending.current = true;
@@ -358,6 +361,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 device: d.device,
                 problem: d.problem?.trim(),
                 notFor: tidyNotFor(d.notFor),
+                broke: d.broke,
                 remind: d.remind,
                 picture: photo,
                 ...link,

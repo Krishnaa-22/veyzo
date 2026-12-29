@@ -1,6 +1,7 @@
 /* What is inside each dropdown of the chat */
 import { midway } from '../lib/format';
 import Avoid from '../components/Avoid';
+import WhenItBroke from '../components/Broke';
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
 import { cancelInvite, invite, invitesOf } from '../lib/invitations';
@@ -208,6 +209,7 @@ export function Summary({ bubble, store, group }) {
       </h2>
       <RequestText bubble={bubble} store={store} group={group} />
       <Avoid list={ai.avoid} note="In the owners' own words" className="my-2 whitespace-normal" />
+      <WhenItBroke data={ai.broke} className="my-2 rounded-[14px] bg-pale px-4 py-3.5" />
       {ready && (
         <p className={noteStyle}>
           The verdict follows from the ratings. Confidence: {ai.confidence}, from {count} reviews

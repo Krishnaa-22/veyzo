@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import Avoid from '../components/Avoid';
+import WhenItBroke, { Fault, useBroke } from '../components/Broke';
 import Empty from '../components/Empty';
 import OwnReview from '../components/OwnReview';
 import ProblemVote from '../components/ProblemVote';
@@ -18,7 +19,7 @@ import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
 import { LABEL, laterText, laterTitle } from '../lib/chat';
-import { budgetOf, midway } from '../lib/format';
+import { budgetOf, midway, productKey } from '../lib/format';
 import { currentUserId } from '../auth/auth';
 import { usePage } from '../lib/usePage';
 import { useStore } from '../lib/useStore';
@@ -341,6 +342,10 @@ function Experiences() {
     };
   }, [category]);
 
+  /* when all of these are about one product, what broke on it comes first */
+  const one = new Set(found.list.map((r) => productKey(r.product))).size === 1;
+  const broke = useBroke({ review: one ? found.list[0].id : null });
+
   const [round, again] = useReducer((n) => n + 1, 0);
   useEffect(() => {
     let here = true;
@@ -399,6 +404,7 @@ function Experiences() {
         </Link>
       </div>
       <Score />
+      {one && <WhenItBroke data={broke} className="mb-3 shrink-0 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] xl:text-[17px]" />}
       <div className="flex shrink-0 grow flex-wrap gap-3">
         {found.list.map((r) => (
           <section key={r.id} className={cardStyle}>
@@ -443,11 +449,13 @@ function Experiences() {
                 {r.body}
               </p>
               <Avoid list={r.not_for ? [r.not_for] : []} />
+              <Fault review={r.id} after={0} className="mt-0 text-[15px]" />
               <ProblemVote review={r.id} after={0} />
               {r.checkins.map((c) => (
                 <div key={c.after} className="border-l-2 border-l-cherry pl-3.5">
                   <p className="my-0 text-[13px] text-muted">{laterTitle(c)}</p>
                   <p className="my-0 text-[15px] leading-[1.5] wrap-anywhere xl:text-[17px]">{laterText(c)}</p>
+                  <Fault review={r.id} after={c.after} className="mt-0.5 text-[15px]" />
                   {c.problems && <ProblemVote review={r.id} after={c.after} />}
                 </div>
               ))}

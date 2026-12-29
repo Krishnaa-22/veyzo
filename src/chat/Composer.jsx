@@ -1,3 +1,4 @@
+import { BrokeQuestion } from '../components/Broke';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { authorOf, briefOf } from '../lib/chat';
@@ -76,7 +77,7 @@ function Choices({ options }) {
 }
 
 /* What everybody is asked comes first. more: the rest is open too; it stays open, so nothing filled in gets out of sight. */
-function ReviewFields({ group, open, more, onMore }) {
+function ReviewFields({ group, open, more, onMore, broke, setBroke }) {
   const { product, cat, share } = group;
   const [options, setOptions] = useState([]);
   const [phone, setPhone] = useState(null);
@@ -123,6 +124,7 @@ function ReviewFields({ group, open, more, onMore }) {
           Help others: let everyone on Veyzo find this review
         </label>
       )}
+      {share && <BrokeQuestion small value={broke} onChange={setBroke} category={cat} />}
       {!more && (
         <button
           type="button"
@@ -215,7 +217,9 @@ export default function Composer({
   const { text, reply, editing, photo, mode } = draft;
   const target = store.chat[group.id].find((m) => m.id === (reply || editing));
   const [more, setMore] = useState(false);
+  const [broke, setBroke] = useState(null);
   if (more && mode !== 'Review') setMore(false); // the next review starts short again
+  if (broke && mode !== 'Review') setBroke(null);
 
   function showMore() {
     /* at once, so that nothing typed in the meantime ends up in another box */
@@ -254,7 +258,7 @@ export default function Composer({
       className="grid max-h-[65%] shrink-0 gap-1.5 overflow-y-auto bg-white px-2.5 py-2 max-xs:px-1.5 max-xs:pt-1.5 max-xs:pb-[calc(6px_+_env(safe-area-inset-bottom))]"
       ref={formRef}
       hidden={hidden}
-      onSubmit={onSubmit}
+      onSubmit={(e) => onSubmit(e, broke)}
     >
       <div className="grid gap-1.5 empty:hidden">
         {target && (
@@ -286,7 +290,7 @@ export default function Composer({
           />
         )}
       </div>
-      <ReviewFields group={group} open={mode === 'Review'} more={more} onMore={showMore} />
+      <ReviewFields group={group} open={mode === 'Review'} more={more} onMore={showMore} broke={broke} setBroke={setBroke} />
       <LinkFields open={mode === 'Review' ? more : !!mode} />
       <div className="flex items-end gap-0.5 rounded-[25px] bg-pale p-0.75 focus-within:shadow-[0px_0px_0px_2px_var(--color-mist)]">
         <button

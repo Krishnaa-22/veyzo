@@ -231,10 +231,10 @@ export const compareProducts = (first, second, purpose) =>
     'We could not compare these. Check your connection and try again.',
   );
 
-/* Your reviews it is time to come back to: [{ id, product, due }], due in months. Empty when it could not be loaded. */
+/* Your reviews it is time to come back to: [{ id, product, due, category }], due in months. Empty when it could not be loaded. */
 export const dueCheckins = async () => (await ask(() => supabase.rpc('due_checkins'), FAILED)).data || [];
 
-/* answer: { again, happy, gone, problems }; happy or gone, never both. Returns what went wrong, or ''. */
+/* answer: { again, happy, gone, problems, broke }; happy or gone, never both, and broke only when it was answered. Returns what went wrong, or ''. */
 export async function sendCheckin(review, answer) {
   const { data, problem } = await ask(
     () => supabase.rpc('check_in', { review, ...answer }),
@@ -243,27 +243,38 @@ export async function sendCheckin(review, answer) {
   return problem || (data ? '' : 'This check-in was already answered.');
 }
 
-/* The problems owners named, with the votes on them: [{ review, about, after, problem, same, other, mine, can_vote }].
-   Cards that ask within the same moment share one question to the server. */
-let asked = null;
-export function problemsOf(review) {
-  if (!asked) {
-    const ids = new Set();
-    const answer = new Promise((done) => {
-      setTimeout(async () => {
-        asked = null;
-        const all = [...ids];
-        const parts = [];
-        for (let i = 0; i < all.length; i += 200) parts.push(all.slice(i, i + 200));
-        const rows = await Promise.all(parts.map((reviews) => ask(() => supabase.rpc('problems_of', { reviews }), FAILED)));
-        done(rows.flatMap(({ data }) => data || []));
-      }, 20);
-    });
-    asked = { ids, answer };
-  }
-  asked.ids.add(review);
-  return asked.answer.then((rows) => rows.filter((row) => row.review === review));
+/* Asks something about many reviews at once: cards that ask within the same moment share one question to the server. */
+function together(name) {
+  let asked = null;
+  return (review) => {
+    if (!asked) {
+      const ids = new Set();
+      const answer = new Promise((done) => {
+        setTimeout(async () => {
+          asked = null;
+          const all = [...ids];
+          const parts = [];
+          for (let i = 0; i < all.length; i += 200) parts.push(all.slice(i, i + 200));
+          const rows = await Promise.all(parts.map((reviews) => ask(() => supabase.rpc(name, { reviews }), FAILED)));
+          done(rows.flatMap(({ data }) => data || []));
+        }, 20);
+      });
+      asked = { ids, answer };
+    }
+    asked.ids.add(review);
+    return asked.answer.then((rows) => rows.filter((row) => row.review === review));
+  };
 }
+
+/* The problems owners named, with the votes on them: [{ review, about, after, problem, same, other, mine, can_vote }] */
+export const problemsOf = together('problems_of');
+
+/* What owners answered to "did anything go wrong": [{ review, after, wrong, part, started, fixed }] */
+export const faultsOf = together('faults_of');
+
+/* The same for a product, or for the product of a public review: { asked, had, long, parts }, or null */
+export const whenItBroke = async ({ product, review }) =>
+  (await ask(() => supabase.rpc('when_it_broke', { product, review }), FAILED)).data || null;
 
 /* same: true, false, or null to take the vote back. Returns whether it was saved. */
 export const voteProblem = async (review, about, same) =>
@@ -301,7 +312,7 @@ export const tidyNotFor = (words = '') =>
   words.trim().replace(/^(don['’]?t|do not) buy( this| it)?( if)?[\s:,.…]*/i, '');
 
 /* A review of something you own, without a request. Returns what went wrong, or ''. */
-export async function postOwnReview({ product, category, usage, rating, body, notFor, incentive, remind }) {
+export async function postOwnReview({ product, category, usage, rating, body, notFor, incentive, remind, broke }) {
   const { problem, code } = await ask(
     () =>
       supabase.rpc('post_own_review', {
@@ -313,6 +324,7 @@ export async function postOwnReview({ product, category, usage, rating, body, no
         not_for: notFor,
         incentive,
         remind,
+        ...(broke ? { broke } : {}),
       }),
     NOT_POSTED,
   );
@@ -633,7 +645,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
       change((l) => ({ rows: merge(l.rows, [data]) }));
       return '';
     },
-    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, notFor, remind, link, price, when, picture }) {
+    async review({ text, variant, usage, rating, features, tags, incentive, publish, device, problem: trouble, notFor, broke, remind, link, price, when, picture }) {
       const wrong = problemWith({ text, link, price, when, variant, features });
       if (wrong) return wrong;
       const photo = picture ? await upload(picture) : { path: null };
@@ -656,6 +668,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             ...(device ? { device_model: device } : {}),
             ...(trouble ? { problem: trouble } : {}),
             ...(notFor ? { not_for: notFor } : {}),
+            ...(broke ? { broke } : {}),
             ...(remind ? { remind } : {}),
             ...(photo.path ? { photo_path: photo.path } : {}),
           }),

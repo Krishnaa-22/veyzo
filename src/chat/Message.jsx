@@ -15,6 +15,7 @@ import {
   textOf,
   toneOf,
 } from '../lib/chat';
+import { Fault } from '../components/Broke';
 import ProblemVote from '../components/ProblemVote';
 import ChatIcon from './ChatIcon';
 
@@ -230,6 +231,9 @@ export default function Message({
                 <b>Don&apos;t buy if:</b> {review.notFor}
               </p>
             )}
+            {owner && review.real && (
+              <Fault review={review.id} after={0} className="mt-1.25 border-l-2 border-l-cherry pl-2 text-[13px]" />
+            )}
             {owner && review.real && <ProblemVote review={review.id} after={0} />}
             {owner &&
               review.checkins?.map((c) => (
@@ -239,6 +243,7 @@ export default function Message({
                   >
                     <b>{laterTitle(c)}:</b> {laterText(c)}
                   </p>
+                  <Fault review={review.id} after={c.after} className="mt-0 border-l-2 border-l-cherry pl-2 text-[13px]" />
                   {c.problems && <ProblemVote review={review.id} after={c.after} />}
                 </Fragment>
               ))}

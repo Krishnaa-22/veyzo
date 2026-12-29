@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { postOwnReview, tidyNotFor } from '../lib/liveChat';
+import { missingIn } from '../lib/faults';
 import { kindOf } from '../lib/productLink';
+import { BrokeQuestion } from './Broke';
 
 const KINDS = ['Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
 const USED = [
@@ -12,7 +14,9 @@ const USED = [
   '6 to 12 months',
   'More than a year',
 ];
-const EMPTY = { product: '', category: '', usage: '', rating: '', body: '', notFor: '', incentive: false, remind: false };
+const EMPTY = { product: '', category: '', usage: '', rating: '', body: '', notFor: '', incentive: false, remind: false, broke: null };
+/* how many of the answers to "when did it start" are possible after each of USED */
+const LATE = [1, 1, 1, 2, 3, 4];
 /* shorter reviews do not count in a verdict; the database asks for the same */
 const LEAST = 40;
 
@@ -43,7 +47,7 @@ export default function OwnReview() {
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState('');
-  const { product, usage, rating, body, notFor, incentive, remind } = form;
+  const { product, usage, rating, body, notFor, incentive, remind, broke } = form;
   /* what the name says, until you choose */
   const category = form.category || kindOf(product);
   const words = [...body.trim()].length;
@@ -60,6 +64,7 @@ export default function OwnReview() {
     if (!usage) return setProblem('Choose how long you have used it.');
     if (!rating) return setProblem('Choose a rating.');
     if (words < LEAST) return setProblem(`Write a little more: ${LEAST - words} more characters, so that it helps someone.`);
+    if (missingIn(broke)) return setProblem(missingIn(broke));
     setBusy(true);
     const wrong = await postOwnReview({ ...form, category, notFor: tidyNotFor(notFor) });
     setBusy(false);
@@ -123,7 +128,7 @@ export default function OwnReview() {
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 max-sm:grid-cols-1">
         <label className={labelStyle}>
           How long have you used it?
-          <select aria-label="How long have you used it?" className={boxStyle} value={usage} onChange={(e) => set({ usage: e.target.value })}>
+          <select aria-label="How long have you used it?" className={boxStyle} value={usage} onChange={(e) => set({ usage: e.target.value, ...(broke?.wrong ? { broke: { wrong: true } } : {}) })}>
             <option value="">Choose</option>
             {USED.map((u) => (
               <option key={u}>{u}</option>
@@ -156,6 +161,7 @@ export default function OwnReview() {
           Don&apos;t want to type? Use the mic on your keyboard.
         </span>
       </label>
+      <BrokeQuestion bold value={broke} onChange={(next) => set({ broke: next })} category={category} late={LATE[USED.indexOf(usage)]} />
       <label className={labelStyle}>
         Don&apos;t buy this if… (optional)
         <input

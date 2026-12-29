@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BrokeList, useBroke } from './Broke';
 import Select from './Select';
 import { comparableProducts, compareProducts, purposes } from '../lib/liveChat';
 
@@ -64,6 +65,7 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
   }, [category]);
 
   const ready = !!a && !!b;
+  const broke = { [first]: useBroke({ product: ready ? first : null }), [second]: useBroke({ product: ready ? second : null }) };
   const wanted = ready ? [first, second, purpose].join('/') : '';
   useEffect(() => {
     if (!wanted) return;
@@ -214,6 +216,7 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
               {line('After 6 months or more', (r) => (
                 <Score rating={r.long_rating} reviews={r.long_reviews} />
               ))}
+              {line('When it broke', (r) => (broke[r.id] ? <BrokeList short data={broke[r.id]} /> : <span className="text-muted">Not known yet</span>))}
               {line('Happiest owner', (r) => (
                 <Quote text={r.best} rating={r.best_rating} />
               ))}
