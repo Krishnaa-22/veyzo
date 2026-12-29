@@ -4,6 +4,7 @@ import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import Avoid from '../components/Avoid';
 import Empty from '../components/Empty';
+import OwnReview from '../components/OwnReview';
 import ProblemVote from '../components/ProblemVote';
 import { Score } from '../components/WasRight';
 import RefreshButton from '../components/RefreshButton';
@@ -26,7 +27,7 @@ const nameStyle =
   'whitespace-normal text-balance my-0 text-jet font-display text-[27px] font-semibold leading-[1.05] tracking-normal xl:text-[clamp(40px,4.2vw,72px)] xl:leading-[0.95]';
 const cardStyle =
   'grid content-start p-[clamp(18px,4vw,30px)] min-w-0 gap-4.5 grow grid-rows-[auto_auto_auto_1fr] rounded-[32px] bg-white shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)] animate-[0.25s_ease_1_both_in] [flex-basis:290px] xl:p-[clamp(28px,3vw,48px)] motion-reduce:animate-none';
-/* Addresses: /review, /review/find, /review/inv, /review/g/own<number> for your own request,
+/* Addresses: /review, /review/find, /review/new, /review/inv, /review/g/own<number> for your own request,
    /review/g/r<link> for the community of any request, /review/compare/<product>/<product>/<used for> */
 export default function Review() {
   usePage(
@@ -99,7 +100,7 @@ export default function Review() {
     );
 
   const pending = getPrefs().invites ? (invitations.list || []).filter((i) => i.state === 'pending').length : 0;
-  const tab = ['g', 'inv', 'find', 'compare'].includes(view) ? view : 'temp';
+  const tab = ['g', 'inv', 'find', 'compare', 'new'].includes(view) ? view : 'temp';
 
   return (
     <>
@@ -119,22 +120,25 @@ export default function Review() {
             ? 'Reviews by people who used it, shown because their writers agreed.'
             : tab === 'inv'
               ? 'Members who invited you to help them decide.'
-              : 'Open requests from other Veyzo members. Pick one you know something about.'}
+              : tab === 'new'
+                ? 'You own it, so you know. It takes two minutes.'
+                : 'Open requests from other Veyzo members. Pick one you know something about.'}
         </p>
         <nav className="my-4.5 flex shrink-0 flex-wrap items-center gap-2">
           <Tab to={'/review/temp' + search} on={tab === 'temp' || tab === 'g'}>
             Community
           </Tab>
-          <Tab to={'/review/find' + search} on={tab === 'find' || tab === 'compare'}>
+          <Tab to={'/review/find' + search} on={tab === 'find' || tab === 'compare' || tab === 'new'}>
             Experiences
           </Tab>
           <Tab to={'/review/inv' + search} on={tab === 'inv'}>
             Invitations{pending ? ` (${pending})` : ''}
           </Tab>
         </nav>
-        {tab !== 'g' && tab !== 'compare' && <CheckIn />}
+        {tab !== 'g' && tab !== 'compare' && tab !== 'new' && <CheckIn />}
         {tab === 'temp' && <PublicGroups />}
         {tab === 'find' && <Experiences />}
+        {tab === 'new' && <OwnReview />}
         {tab === 'compare' && <Compare first={id} second={key} purpose={use} />}
         {tab === 'inv' && <Invitations invitations={invitations} reload={loadInvitations} />}
         {tab === 'g' &&
@@ -200,7 +204,7 @@ function Unavailable({ text, to, label }) {
   );
 }
 
-const CATEGORIES = ['All', 'Phone', 'Laptop', 'Audio', 'Clothing'];
+const CATEGORIES = ['All', 'Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
 
 function PublicGroups() {
   const [text, setText] = useState('');
@@ -280,7 +284,7 @@ function PublicGroups() {
           <Empty
             title="Nobody is asking right now"
             main={['Ask about a product', '/discovery' + search]}
-            other={['Read experiences', '/review/find' + search]}
+            other={['Write a review', '/review/new' + search]}
           >
             Thinking of buying something? Ask first. Your request shows up here, and people who own it can answer.
           </Empty>
@@ -376,6 +380,14 @@ function Experiences() {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
         <RefreshButton label="Refresh reviews" onRefresh={again} />
+        {!nothing && (
+          <Link
+            className="rounded-full border border-cherry bg-cherry px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep focus-visible:outline-white"
+            to={'/review/new' + search}
+          >
+            Write a review
+          </Link>
+        )}
         <Link
           className="rounded-full border border-[#6b6d73] bg-transparent px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-white focus-visible:outline-white"
           to="/review/compare"
@@ -451,11 +463,10 @@ function Experiences() {
         {nothing && (
           <Empty
             title="Be the first to help someone"
-            main={['See who is asking', '/review/temp' + search]}
+            main={['Write a review', '/review/new' + search]}
             other={['Ask about a product', '/discovery' + search]}
           >
-            Own a phone, a mixer, a pair of shoes? Answer someone who wants to buy one, and tick “Help others” so that
-            everyone on Veyzo can find your review here.
+            Own a phone, a mixer, a pair of shoes? Tell people if it&apos;s still good.
           </Empty>
         )}
         {!found.list.length && !nothing && (

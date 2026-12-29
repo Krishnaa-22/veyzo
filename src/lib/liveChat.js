@@ -296,6 +296,31 @@ export async function setPublished(review, publish) {
   return problem || (data ? '' : NOT_CHANGED);
 }
 
+/* Without "don't buy this if" in front: the label already says it */
+export const tidyNotFor = (words = '') =>
+  words.trim().replace(/^(don['’]?t|do not) buy( this| it)?( if)?[\s:,.…]*/i, '');
+
+/* A review of something you own, without a request. Returns what went wrong, or ''. */
+export async function postOwnReview({ product, category, usage, rating, body, notFor, incentive, remind }) {
+  const { problem, code } = await ask(
+    () =>
+      supabase.rpc('post_own_review', {
+        product: product.trim(),
+        in_category: category,
+        used_for: usage,
+        body: body.trim(),
+        rating: +rating,
+        not_for: notFor,
+        incentive,
+        remind,
+      }),
+    NOT_POSTED,
+  );
+  if (code === 'VZ002') return 'You already wrote this review.';
+  if (code === 'VZ006') return 'You have posted 5 reviews today. Please come back tomorrow.';
+  return problem;
+}
+
 /* Returns what went wrong, or '' */
 export async function reportReview(review) {
   const { data, problem, code } = await ask(

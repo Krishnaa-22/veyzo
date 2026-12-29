@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { postOwnReview, tidyNotFor } from '../lib/liveChat';
+import { kindOf } from '../lib/productLink';
+
+const KINDS = ['Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
+const USED = [
+  'One day (first impression)',
+  'Less than a week',
+  '1 to 4 weeks',
+  '1 to 6 months',
+  '6 to 12 months',
+  'More than a year',
+];
+const EMPTY = { product: '', category: '', usage: '', rating: '', body: '', notFor: '', incentive: false, remind: false };
+/* shorter reviews do not count in a verdict; the database asks for the same */
+const LEAST = 40;
+
+const boxStyle =
+  'block w-full min-w-0 rounded-[14px] border border-solid border-mist bg-white px-4 py-3.5 font-label text-[16px] leading-[1.4] font-normal text-jet hover:border-smoke';
+const labelStyle = 'grid content-start gap-2 text-[15px] font-semibold';
+const pillStyle =
+  'cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-jet no-underline transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white';
+const mainStyle =
+  'inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border-0 bg-cherry px-6 font-label text-[15px] font-semibold text-white transition-[background] hover:bg-cherry-deep';
+
+const Tick = ({ checked, onChange, children }) => (
+  <label className="flex cursor-pointer items-center gap-2.5 text-[14px] text-jet">
+    <input
+      className="m-0 size-4.5 shrink-0 accent-cherry"
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+    />
+    {children}
+  </label>
+);
+
+/* A review of something you own, without anybody asking for it. It goes straight to Experiences. */
+export default function OwnReview() {
+  const { search } = useLocation();
+  const [form, setForm] = useState(EMPTY);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [posted, setPosted] = useState('');
+  const { product, usage, rating, body, notFor, incentive, remind } = form;
+  /* what the name says, until you choose */
+  const category = form.category || kindOf(product);
+  const words = [...body.trim()].length;
+  const set = (patch) => {
+    setProblem('');
+    setForm((old) => ({ ...old, ...patch }));
+  };
+
+  async function send(e) {
+    e.preventDefault();
+    if (busy) return;
+    if (!product.trim()) return setProblem('Say what it is.');
+    if (!category) return setProblem('Choose a category.');
+    if (!usage) return setProblem('Choose how long you have used it.');
+    if (!rating) return setProblem('Choose a rating.');
+    if (words < LEAST) return setProblem(`Write a little more: ${LEAST - words} more characters, so that it helps someone.`);
+    setBusy(true);
+    const wrong = await postOwnReview({ ...form, category, notFor: tidyNotFor(notFor) });
+    setBusy(false);
+    if (wrong) return setProblem(wrong);
+    setPosted(product.trim());
+    setForm(EMPTY);
+    window.scrollTo({ top: 0 });
+  }
+
+  const card =
+    'mx-auto w-full max-w-190 shrink-0 rounded-[32px] bg-white p-[clamp(20px,4vw,44px)] text-jet shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)]';
+  const title = 'my-0 font-display text-[clamp(34px,4.6vw,56px)] leading-[0.98] font-semibold text-balance uppercase';
+
+  if (posted)
+    return (
+      <section className={card} role="status">
+        <h2 className={title}>Thank you!</h2>
+        <p className="mt-3 mb-0 text-[16px] leading-[1.5] text-muted wrap-anywhere">
+          Your review of the {posted} can help the next buyer.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button type="button" className={mainStyle} onClick={() => setPosted('')}>
+            Review something else
+          </button>
+          <Link className={pillStyle + ' px-5 py-3.5'} to={'/review/find' + search}>
+            See it in Experiences
+          </Link>
+        </div>
+      </section>
+    );
+
+  return (
+    <form className={card + ' mb-0 grid gap-6'} onSubmit={send} noValidate>
+      <h2 className={title}>Review something you own</h2>
+      <label className={labelStyle}>
+        What is it?
+        <input
+          className={boxStyle}
+          value={product}
+          maxLength={120}
+          placeholder="Brand and model, for example Preethi Zodiac"
+          onChange={(e) => set({ product: e.target.value })}
+        />
+      </label>
+      <div className="grid gap-2" role="group" aria-label="Category">
+        <span className="text-[15px] font-semibold">Category</span>
+        <div className="flex flex-wrap gap-2">
+          {KINDS.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              className={pillStyle}
+              aria-pressed={category === kind}
+              onClick={() => set({ category: kind })}
+            >
+              {kind}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 max-sm:grid-cols-1">
+        <label className={labelStyle}>
+          How long have you used it?
+          <select aria-label="How long have you used it?" className={boxStyle} value={usage} onChange={(e) => set({ usage: e.target.value })}>
+            <option value="">Choose</option>
+            {USED.map((u) => (
+              <option key={u}>{u}</option>
+            ))}
+          </select>
+        </label>
+        <label className={labelStyle}>
+          Rating
+          <select aria-label="Rating" className={boxStyle} value={rating} onChange={(e) => set({ rating: e.target.value })}>
+            <option value="">Choose</option>
+            {[5, 4, 3, 2, 1].map((n) => (
+              <option key={n} value={n}>
+                {n} out of 5
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className={labelStyle}>
+        Your review
+        <textarea
+          aria-label="Your review"
+          className={boxStyle + ' min-h-34 resize-y'}
+          value={body}
+          maxLength={2000}
+          placeholder="What is good? What is bad? Is it still good after all this time?"
+          onChange={(e) => set({ body: e.target.value })}
+        />
+        <span className="hidden text-[13px] font-normal text-muted pointer-coarse:inline">
+          Don&apos;t want to type? Use the mic on your keyboard.
+        </span>
+      </label>
+      <label className={labelStyle}>
+        Don&apos;t buy this if… (optional)
+        <input
+          className={boxStyle}
+          value={notFor}
+          maxLength={120}
+          placeholder="you want a quiet one"
+          onChange={(e) => set({ notFor: e.target.value })}
+        />
+      </label>
+      <div className="grid gap-3">
+        <Tick checked={incentive} onChange={(on) => set({ incentive: on })}>
+          I got this free or was paid
+        </Tick>
+        <Tick checked={remind} onChange={(on) => set({ remind: on })}>
+          Email me after 1, 6 and 12 months to ask if it&apos;s still good
+        </Tick>
+      </div>
+      <div>
+        <p className="mt-0 mb-4 text-[13px] leading-[1.5] text-muted">
+          Everyone on Veyzo can find this review. You can take it back any time.
+        </p>
+        <p className="mt-0 mb-3 text-[14px] text-cherry-deep empty:hidden" role="alert">
+          {problem}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className={mainStyle}>{busy ? 'Posting…' : 'Post review'}</button>
+          <Link className={pillStyle + ' px-5 py-3.5'} to={'/review/find' + search}>
+            Cancel
+          </Link>
+        </div>
+      </div>
+    </form>
+  );
+}

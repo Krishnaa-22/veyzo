@@ -16,6 +16,9 @@ const SMALL = { iphone: 'iPhone', ipad: 'iPad', macbook: 'MacBook', oneplus: 'On
 
 const word = (w) => SMALL[w.toLowerCase()] || (/\d/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
 
+/* The category a name points to, or '' */
+export const kindOf = (name) => KINDS.find(([, words]) => words.test(name.trim().replace(/\s+/g, '-')))?.[0] || '';
+
 export function nameInLink(link) {
   let path;
   try {

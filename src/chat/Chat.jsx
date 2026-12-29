@@ -7,7 +7,7 @@ import { findReview, isClosed, membersOf, textOf, timeLeft, wantsReplyAlerts } f
 import { copyText } from '../lib/clipboard';
 import { eligibility, openCommunity } from '../lib/communities';
 import { shrinkPhoto } from '../lib/image';
-import { useLiveChat } from '../lib/liveChat';
+import { tidyNotFor, useLiveChat } from '../lib/liveChat';
 import { shareLink } from '../lib/requests';
 import ChatIcon from './ChatIcon';
 import Composer from './Composer';
@@ -357,8 +357,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
                 publish: d.publish,
                 device: d.device,
                 problem: d.problem?.trim(),
-                /* the label already says it */
-                notFor: d.notFor?.trim().replace(/^(don['’]?t|do not) buy( this| it)?( if)?[\s:,]*/i, ''),
+                notFor: tidyNotFor(d.notFor),
                 remind: d.remind,
                 picture: photo,
                 ...link,
