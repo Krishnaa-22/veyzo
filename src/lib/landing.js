@@ -57,6 +57,22 @@ export const XP = [
   'Helped the community',
 ];
 
+/* Questions people could ask, not things anybody said: there are no names beside them */
+export const ASKS = [
+  ['Phone', 'Does it get hot when you play games?'],
+  ['Washing machine', 'How loud is it at night?'],
+  ['Shoes', 'Do they last a year of daily walking?'],
+  ['Laptop', 'How long does the battery really last?'],
+  ['Mixer', 'Does it grind idli batter well?'],
+  ['Earphones', 'Do they hurt after an hour?'],
+  ['Air cooler', 'Does it help in Chennai heat?'],
+  ['Scooter', 'What mileage do you get in traffic?'],
+  ['Phone', 'Are the night photos clear?'],
+  ['Backpack', 'Did the zip break?'],
+  ['TV', 'Is it still fast after two years?'],
+  ['Fridge', 'What did the repair cost?'],
+];
+
 export const QUESTIONS = [
   ['Which products can I ask about?', 'Any product you want to buy: phones, laptops, home appliances, shoes and more.'],
   [

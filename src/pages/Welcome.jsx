@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { LandingMark } from '../components/LandingIcon';
-import { QUESTIONS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
+import Marquee from '../components/Marquee';
+import { ASKS, QUESTIONS, RULES, SECTIONS, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
 
 const headlineStyle =
@@ -22,6 +23,7 @@ export default function Welcome() {
         <TwoWays />
         <Rules />
         <Xp />
+        <Wall />
         <Questions />
       </main>
       <Closing />
@@ -588,6 +590,61 @@ function Xp() {
               ))}
             </ul>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* A tilted wall of questions in a black box. It stops under the mouse, with the button, and when less motion is asked for. */
+function Wall() {
+  const [paused, setPaused] = useState(false);
+  const columns = [0, 1, 2].map((n) => ASKS.filter((_, i) => i % 3 === n));
+  return (
+    <section className="pb-[clamp(72px,9vw,136px)]" aria-labelledby="wall">
+      <div className="mx-auto grid w-[min(1240px,100%_-_40px)] grid-cols-[minmax(0px,1fr)_minmax(0px,1.35fr)] overflow-hidden rounded-[32px] bg-jet text-white max-lg:grid-cols-1">
+        <div className="z-1 flex flex-col items-start justify-center p-[clamp(28px,4.5vw,64px)] max-lg:pb-7">
+          <h2
+            className="my-0 font-display text-[clamp(44px,5vw,72px)] leading-[0.96] font-semibold text-balance uppercase"
+            id="wall"
+          >
+            What would you ask an owner?
+          </h2>
+          <p className="mt-4.5 mb-0 max-w-[24em] font-hand text-[20px] leading-[1.32] font-normal text-mist">
+            The things a product page rarely answers. Ask them here, for anything you want to buy.
+          </p>
+          <button
+            type="button"
+            className="mt-6 cursor-pointer rounded-full border border-white/40 bg-transparent px-4 py-2.5 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:border-white focus-visible:outline-white motion-reduce:hidden"
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? 'Play' : 'Pause'}
+          </button>
+          <ul className="sr-only">
+            {ASKS.map(([product, question]) => (
+              <li key={question}>
+                {product}: {question}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative h-115 overflow-hidden [perspective:700px] max-lg:h-90">
+          <div className="absolute top-1/2 left-1/2 flex gap-4 transform-[translate(-50%,-50%)_rotateX(18deg)_rotateY(-10deg)_rotateZ(14deg)] max-sm:transform-[translate(-50%,-50%)_scale(0.8)_rotateX(18deg)_rotateY(-10deg)_rotateZ(14deg)]">
+            {columns.map((cards, n) => (
+              <Marquee key={n} reverse={n === 1} paused={paused} seconds={26 + n * 5}>
+                {cards.map(([product, question]) => (
+                  <div className="w-52 rounded-[20px] bg-white p-4 text-jet" key={question}>
+                    <p className="my-0 text-[12px] font-semibold text-cherry">{product}</p>
+                    <p className="mt-1 mb-0 text-[16px] leading-[1.35] font-medium">{question}</p>
+                  </div>
+                ))}
+              </Marquee>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-linear-to-b from-jet to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-linear-to-t from-jet to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-linear-to-r from-jet to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-1/5 bg-linear-to-l from-jet to-transparent" />
         </div>
       </div>
     </section>

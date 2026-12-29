@@ -309,6 +309,11 @@
   }
 }
 
+@keyframes marqueeUp {
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
 @keyframes panelEnter {
   from {
     opacity: 0;
