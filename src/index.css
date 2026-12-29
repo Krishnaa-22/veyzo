@@ -253,14 +253,14 @@
 /* What components/Appear.jsx shows: its children come in one after another, and so do the cards of a list in it */
 @media (prefers-reduced-motion: no-preference) {
   @layer components {
-    .appear > *,
-    .appear > :is(ul, ol) > li {
+    .appear > :not(.deal),
+    .appear > :is(ul, ol):not(.deal) > li {
       transition:
         opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
         translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .appear:not([data-seen]) > *,
-    .appear:not([data-seen]) > :is(ul, ol) > li {
+    .appear:not([data-seen]) > :not(.deal),
+    .appear:not([data-seen]) > :is(ul, ol):not(.deal) > li {
       opacity: 0;
       translate: 0 44px;
     }
@@ -277,10 +277,60 @@
     .appear > :is(ul, ol) > :nth-child(n + 3) {
       transition-delay: 0.42s;
     }
+
+    /* cards from one pile, see components/Deal.jsx. --pile: how far the pile is from the place of the card */
+    .deal > li {
+      --pile: 0px;
+      --lean: -5deg;
+      position: relative;
+      z-index: 3;
+    }
+    .deal > li:nth-child(2) {
+      --lean: 3deg;
+      z-index: 2;
+    }
+    .deal > li:nth-child(3) {
+      --lean: 9deg;
+      z-index: 1;
+    }
+    .deal > li:not([data-dealt]) {
+      opacity: 0;
+    }
+    .deal > li[data-dealt] {
+      animation:
+        pileIn 0.4s ease-out backwards,
+        deal 0.95s cubic-bezier(0.3, 1.25, 0.45, 1) var(--wait, 0.1s) backwards;
+    }
+    @media (min-width: 901px) {
+      .deal > li:nth-child(1) {
+        --pile: calc(100% + 20px);
+        --wait: 0.55s;
+      }
+      .deal > li:nth-child(2) {
+        --wait: 0.75s;
+      }
+      .deal > li:nth-child(3) {
+        --pile: calc(-100% - 20px);
+        --wait: 0.95s;
+      }
+    }
   }
 }
 
 /* ---- Animations ---- */
+@keyframes pileIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes deal {
+  from {
+    translate: var(--pile) 70px;
+    rotate: var(--lean);
+    scale: 0.9;
+    box-shadow: 0 24px 44px -18px rgb(11 11 12 / 0.45);
+  }
+}
 @keyframes turn {
   to {
     --turn: 360deg;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { LandingMark } from '../components/LandingIcon';
 import Appear from '../components/Appear';
+import Deal from '../components/Deal';
 import Marquee from '../components/Marquee';
 import { ASKS, QUESTIONS, RULES, SECTIONS, TRUST, VERDICTS, XP } from '../lib/landing';
 import { usePage } from '../lib/usePage';
@@ -343,7 +344,7 @@ function HowItWorks() {
         <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
           Star ratings can't tell you if a phone's camera is good enough for you. A few people who own it can.
         </p>
-        <ol className="mt-[clamp(36px,5vw,64px)] mb-0 grid list-none grid-cols-3 gap-5 pl-0 max-lg:grid-cols-1">
+        <Deal className="mt-[clamp(36px,5vw,64px)] mb-0 grid list-none grid-cols-3 gap-5 pl-0 max-lg:grid-cols-1">
           <Step
             title="Say what you need"
             about="Add a product by name, link or photo. Set your budget and pick what matters most to you."
@@ -383,7 +384,7 @@ function HowItWorks() {
             <ArtField label="For">Battery, daylight photos</ArtField>
             <ArtField label="Against">Low-light photos</ArtField>
           </Step>
-        </ol>
+        </Deal>
       </Appear>
     </section>
   );
