@@ -18,6 +18,7 @@ export default function Welcome() {
       <main>
         <HowItWorks />
         <Verdicts />
+        <Afterwards />
         <TwoWays />
         <Rules />
         <Xp />
@@ -475,6 +476,51 @@ function Way({ dark, icon, title, about, go }) {
         {go}
       </span>
     </Link>
+  );
+}
+
+/* What happens after the verdict. The pictures are examples, and the page says so. */
+function Afterwards() {
+  const answer = 'rounded-full px-5 py-2.75 font-semibold ';
+  return (
+    <section className="py-[clamp(72px,9vw,136px)]" id="afterwards">
+      <div className="mx-auto w-[min(1240px,100%_-_40px)]">
+        <h2 className={headlineStyle}>We don't stop at the verdict</h2>
+        <p className="mt-5 mb-0 max-w-[27em] font-hand text-[clamp(20px,1.75vw,24px)] leading-[1.32] font-normal text-muted">
+          Most reviews are written once and forgotten. We go back and ask.
+        </p>
+        <ul className="mt-[clamp(36px,5vw,64px)] mb-0 grid list-none grid-cols-3 gap-5 pl-0 max-lg:grid-cols-1">
+          <Step title="Who should avoid it" about="Owners say who it's wrong for, in their own words.">
+            {['you play games for hours', 'you want good photos at night'].map((words) => (
+              <p className="my-0 rounded-[14px] bg-white px-4 py-3 leading-[1.4]" key={words}>
+                <b className="font-semibold text-cherry">Don't buy if:</b> {words}
+              </p>
+            ))}
+          </Step>
+          <Step title="Is it still good?" about="We ask owners again after 1, 6 and 12 months.">
+            <ArtField label="1 month">Happy</ArtField>
+            <ArtField label="6 months">Happy</ArtField>
+            <ArtField label="12 months">
+              <span className="text-cherry">Battery got weak</span>
+            </ArtField>
+          </Step>
+          <Step
+            title="We check ourselves"
+            about="We ask buyers if our advice was right, and show the bad answers too."
+          >
+            <div className="rounded-[14px] bg-white px-4 py-5 text-center font-display text-[30px] leading-[1.05] font-semibold">
+              Was Veyzo right?
+            </div>
+            <div className="flex justify-center gap-2">
+              <span className={answer + 'bg-jet text-white'}>Yes</span>
+              <span className={answer + 'bg-white'}>Partly</span>
+              <span className={answer + 'bg-white'}>No</span>
+            </div>
+          </Step>
+        </ul>
+        <p className="mt-5 mb-0 text-[14px] text-muted">Examples, not real results</p>
+      </div>
+    </section>
   );
 }
 

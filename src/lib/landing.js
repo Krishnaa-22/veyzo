@@ -58,7 +58,7 @@ export const XP = [
 ];
 
 export const QUESTIONS = [
-  ['Which products can I ask about?', 'Smartphones for buyers in India come first. Laptops are next.'],
+  ['Which products can I ask about?', 'Any product you want to buy: phones, laptops, home appliances, shoes and more.'],
   [
     'Do I need one account to ask and another to review?',
     'No. One account does both, so you can ask about a phone today and review your laptop tomorrow.',
