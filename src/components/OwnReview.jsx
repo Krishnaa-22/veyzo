@@ -100,7 +100,7 @@ export default function OwnReview() {
           className={boxStyle}
           value={product}
           maxLength={120}
-          placeholder="Brand and model, for example Preethi Zodiac"
+          placeholder="Brand and model"
           onChange={(e) => set({ product: e.target.value })}
         />
       </label>

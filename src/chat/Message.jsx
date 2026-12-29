@@ -1,3 +1,4 @@
+import { midway } from '../lib/format';
 import { Fragment } from 'react';
 import { displayName } from '../lib/account';
 import {
@@ -174,7 +175,7 @@ export default function Message({
             )}
             {owner && (
               <small className="block text-[12px] text-muted group-data-me/msg:text-mist">
-                Used {review.usage}
+                Used {midway(review.usage)}
                 {review.tags?.purpose && ' for ' + review.tags.purpose.join(', ')} · {review.rating ? review.rating + '/5' : 'no rating'} · {review.xp} of 30 XP
               </small>
             )}

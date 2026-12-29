@@ -547,7 +547,7 @@ function TwoWays() {
         dark
         icon="pen"
         title="Write a review"
-        about="You own it. Find open questions about it and help someone choose well."
+        about="You own it. Say if it's still good and help someone choose well."
         go="Share your experience"
       />
     </section>

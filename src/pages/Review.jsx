@@ -18,7 +18,7 @@ import { isOwnId, ownGroup, ownPublicRequest } from '../lib/communities';
 import { findReviews, openRealGroup, purposes, reportReview, setPublished, shareOf } from '../lib/liveChat';
 import { listPublicRequests } from '../lib/requests';
 import { LABEL, laterText, laterTitle } from '../lib/chat';
-import { budgetOf } from '../lib/format';
+import { budgetOf, midway } from '../lib/format';
 import { currentUserId } from '../auth/auth';
 import { usePage } from '../lib/usePage';
 import { useStore } from '../lib/useStore';
@@ -107,7 +107,7 @@ export default function Review() {
       <Topbar />
       <main className="mx-auto flex w-[calc(100%_-_2*var(--spacing-edge))] shrink-0 grow flex-col pt-3 pb-edge">
         <Link
-          className="shrink-0 self-start text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white data-on:bg-cherry"
+          className="-my-2 shrink-0 self-start py-2 text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white data-on:bg-cherry"
           to={'/gateway' + search}
         >
           ← Choose another experience
@@ -206,6 +206,16 @@ function Unavailable({ text, to, label }) {
 
 const CATEGORIES = ['All', 'Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
 
+/* To the form for something you own; an empty page has the same button in the middle */
+const WriteLink = ({ search }) => (
+  <Link
+    className="rounded-full border border-cherry bg-cherry px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep focus-visible:outline-white"
+    to={'/review/new' + search}
+  >
+    Write a review
+  </Link>
+);
+
 function PublicGroups() {
   const [text, setText] = useState('');
   const [cat, setCat] = useState('All');
@@ -226,6 +236,8 @@ function PublicGroups() {
   }, [load]);
   const others = (real || []).filter((r) => match(r.name, r.cat));
   const showMine = mine && match(mine.name, mine.cat);
+  /* no request at all, and not only none for this search */
+  const empty = !others.length && !showMine && real && !problem && !text && cat === 'All';
 
   return (
     <>
@@ -242,10 +254,8 @@ function PublicGroups() {
         <Select label="Category" options={CATEGORIES} value={cat} onChange={setCat} className="w-36 xl:w-48" />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
-        <RefreshButton
-          label="Refresh requests"
-          onRefresh={load}
-        />
+        <RefreshButton label="Refresh requests" onRefresh={load} />
+        {!empty && <WriteLink search={search} />}
       </div>
       <div className="flex shrink-0 grow grid-cols-[repeat(auto-fill,minmax(260px,1fr))] flex-wrap gap-3">
         {showMine && (
@@ -280,7 +290,7 @@ function PublicGroups() {
             </Link>
           </section>
         ))}
-        {!others.length && !showMine && real && !problem && !text && cat === 'All' && (
+        {empty && (
           <Empty
             title="Nobody is asking right now"
             main={['Ask about a product', '/discovery' + search]}
@@ -289,7 +299,7 @@ function PublicGroups() {
             Thinking of buying something? Ask first. Your request shows up here, and people who own it can answer.
           </Empty>
         )}
-        {!others.length && !showMine && (!real || problem || text || cat !== 'All') && (
+        {!others.length && !showMine && !empty && (
           <p
             className="my-0 grid min-w-0 grow [flex-basis:290px] content-center justify-center rounded-[22px] bg-white p-5.5 text-center text-[clamp(18px,1.8vw,26px)]"
             role="status"
@@ -380,19 +390,12 @@ function Experiences() {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2" style={{ margin: '12px 0' }}>
         <RefreshButton label="Refresh reviews" onRefresh={again} />
-        {!nothing && (
-          <Link
-            className="rounded-full border border-cherry bg-cherry px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-cherry-deep hover:bg-cherry-deep focus-visible:outline-white"
-            to={'/review/new' + search}
-          >
-            Write a review
-          </Link>
-        )}
+        {!nothing && <WriteLink search={search} />}
         <Link
           className="rounded-full border border-[#6b6d73] bg-transparent px-4.5 py-2.75 font-label text-[14px] leading-[normal] font-semibold text-white no-underline transition-[background,border-color] hover:border-white focus-visible:outline-white"
           to="/review/compare"
         >
-          Compare two products
+          Compare<span className="max-sm:sr-only"> two products</span>
         </Link>
       </div>
       <Score />
@@ -415,7 +418,7 @@ function Experiences() {
               )}
               <span className="mb-1 rounded-full border border-mist px-2.25 py-0.5 text-[11px] font-semibold">{LABEL}</span>
               <p className="my-0">
-                Used {r.usage}
+                Used {midway(r.usage)}
                 {r.tags.purpose && ' for ' + r.tags.purpose.join(', ')} · {r.rating ? r.rating + '/5' : 'no rating'}
               </p>
               {(r.variant || r.tags.intensity || r.tags.context) && (

@@ -202,7 +202,7 @@ export default function Discovery() {
         ref={main}
       >
         <Link
-          className="shrink-0 self-start text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
+          className="-my-2 shrink-0 self-start py-2 text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
           to={'/gateway' + search}
         >
           ← Gateway

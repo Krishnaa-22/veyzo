@@ -67,7 +67,7 @@ function Choice({ dark, to, label, art, kicker, title, about, action }) {
       style={{ animationDelay: dark ? '.12s' : undefined }}
       to={to}
     >
-      <div className="relative flex h-47.5 w-full shrink-0 items-center justify-center overflow-hidden bg-transparent before:absolute before:size-61.25 before:rounded-full before:border before:border-white/22 before:mask-[linear-gradient(#000000_45%,transparent_82%)] before:shadow-[0px_0px_0px_25px_rgb(255_255_255/0.07),0px_0px_0px_50px_rgb(255_255_255/0.05)] max-md:h-42.5 md:h-[clamp(120px,30vh,360px)]">
+      <div className="relative flex h-47.5 w-full shrink-0 items-center justify-center overflow-hidden bg-transparent before:absolute before:size-61.25 before:rounded-full before:border before:border-white/22 before:mask-[linear-gradient(#000000_45%,transparent_82%)] before:shadow-[0px_0px_0px_25px_rgb(255_255_255/0.07),0px_0px_0px_50px_rgb(255_255_255/0.05)] max-md:h-50 max-md:pt-9 md:h-[clamp(120px,30vh,360px)]">
         <span className="absolute top-4.25 left-5 font-label text-[13px] leading-[normal] font-medium tracking-normal text-white normal-case">
           {label}
         </span>

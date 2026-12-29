@@ -89,7 +89,7 @@ export default function Account() {
       <main className="mx-auto flex w-[calc(100%_-_2*var(--spacing-edge))] shrink-0 grow flex-col pt-3 pb-edge">
         <button
           type="button"
-          className="shrink-0 cursor-pointer self-start rounded-full border-0 bg-transparent p-0 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
+          className="shrink-0 cursor-pointer self-start rounded-full border-0 bg-transparent px-0 py-2 -my-2 font-label text-[13px] leading-[normal] font-semibold text-white transition-[background,border-color] hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/gateway' + search))}
         >
           ← Back

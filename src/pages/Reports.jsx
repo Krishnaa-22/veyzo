@@ -60,7 +60,7 @@ export default function Reports() {
       <Topbar />
       <main className="mx-auto flex w-[min(860px,100%_-_2*var(--spacing-edge))] shrink-0 grow flex-col pt-3 pb-edge">
         <Link
-          className="self-start text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
+          className="-my-2 self-start py-2 text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
           to="/account/settings"
         >
           ← Account

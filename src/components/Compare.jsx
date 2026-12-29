@@ -111,7 +111,7 @@ export default function Compare({ first = '', second = '', purpose = '' }) {
   return (
     <>
       <Link
-        className="mb-3 self-start text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
+        className="-mt-2 mb-1 self-start py-2 text-[13px] font-semibold text-white no-underline hover:underline hover:underline-offset-[6px] focus-visible:outline-white"
         to="/review/find"
       >
         ← All experiences

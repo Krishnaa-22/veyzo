@@ -1,4 +1,5 @@
 /* What is inside each dropdown of the chat */
+import { midway } from '../lib/format';
 import Avoid from '../components/Avoid';
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
@@ -164,7 +165,7 @@ function Written({ content, sources, noteStyle }) {
       <ol className={listStyle + ' text-[13px]'}>
         {used.map((r) => (
           <li key={r.id}>
-            {r.by}, used {r.usage}
+            {r.by}, used {midway(r.usage)}
             {r.rating ? `, ${r.rating}/5` : ''}: {r.text}
             {r.text.length >= 160 && '…'}
           </li>
