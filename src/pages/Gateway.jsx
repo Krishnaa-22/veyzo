@@ -15,7 +15,7 @@ export default function Gateway() {
   return (
     <>
       <Topbar />
-      <main className="relative z-1 mx-auto w-[calc(100%_-_2*var(--spacing-edge))] shrink-0 grow pt-[clamp(62px,9vh,108px)] pb-edge max-md:pt-16.25 md:flex md:flex-col md:justify-start md:pt-0">
+      <main className="relative z-1 mx-auto w-[calc(100%_-_2*var(--spacing-edge))] shrink-0 grow pt-[clamp(62px,9vh,108px)] pb-edge max-md:pt-6 md:flex md:flex-col md:justify-start md:pt-0">
         <section className="mx-auto mb-11.5 max-w-290 animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] text-center max-md:mb-7.5 md:mb-[clamp(12px,3vh,36px)] md:w-full">
           <div className="inline-flex items-center gap-2.25 font-label text-[13px] leading-[normal] font-medium tracking-normal text-white normal-case before:h-px before:w-5.5 before:bg-cherry">
             Your experience starts here
@@ -34,22 +34,19 @@ export default function Gateway() {
         >
           <Choice
             to={'/discovery' + suffix}
-            label="01 / DISCOVER"
             art={<DiscoverArt />}
-            kicker="Discover something better"
             title="Need a suggestion?"
-            about="Tell us what you're looking for. Explore products through real experiences and find what fits your needs."
+            about="Ask people who already own it."
             action="Find my product"
           />
           <Choice
             dark
-            to={'/review' + suffix}
-            label="02 / CONTRIBUTE"
+            to={'/review/new' + suffix}
             art={<ReviewArt />}
-            kicker="Share what you know"
             title="Write a review"
-            about="Already own something? Share your honest experience and help someone make a more confident decision."
-            action="Share my experience"
+            about="Tell people if it's still good."
+            action="Review something I own"
+            also={['Answer a question', '/review' + suffix]}
           />
         </section>
         <MyQueries />
@@ -61,39 +58,45 @@ export default function Gateway() {
   );
 }
 
-function Choice({ dark, to, label, art, kicker, title, about, action }) {
+/* The whole card leads to one place. also: [label, address] of a second one, which lies on top of that. */
+function Choice({ dark, to, art, title, about, action, also }) {
   return (
-    <Link
-      className="group/choice relative flex h-full min-h-102.5 animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] cursor-pointer flex-col overflow-hidden rounded-[32px] bg-cherry text-left text-white no-underline transition-[transform,box-shadow,border-color,background] duration-350 ease-[cubic-bezier(0.2,0.75,0.25,1)] [--accent:#C8102E] hover:border-jet/35 hover:shadow-[0px_24px_44px_-18px_rgb(11_11_12/0.6)] focus-visible:outline-offset-3 focus-visible:outline-white focus-visible:outline-solid data-dark:bg-[#26272a] max-md:min-h-0 md:min-h-0"
+    <div
+      className="group/choice relative flex h-full animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] flex-col overflow-hidden rounded-[32px] bg-cherry text-left text-white transition-[box-shadow] duration-350 ease-[cubic-bezier(0.2,0.75,0.25,1)] [--accent:#C8102E] hover:shadow-[0px_24px_44px_-18px_rgb(11_11_12/0.6)] data-dark:bg-[#26272a]"
       data-dark={dark ? '' : undefined}
       style={{ animationDelay: dark ? '.12s' : undefined }}
-      to={to}
     >
-      <div className="relative flex h-47.5 w-full shrink-0 items-center justify-center overflow-hidden bg-transparent before:absolute before:size-61.25 before:rounded-full before:border before:border-white/22 before:mask-[linear-gradient(#000000_45%,transparent_82%)] before:shadow-[0px_0px_0px_25px_rgb(255_255_255/0.07),0px_0px_0px_50px_rgb(255_255_255/0.05)] max-md:h-50 max-md:pt-9 md:h-[clamp(120px,30vh,360px)]">
-        <span className="absolute top-4.25 left-5 font-label text-[13px] leading-[normal] font-medium tracking-normal text-white normal-case">
-          {label}
-        </span>
+      <div className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden bg-transparent before:absolute before:size-61.25 before:rounded-full before:border before:border-white/22 before:mask-[linear-gradient(#000000_45%,transparent_82%)] before:shadow-[0px_0px_0px_25px_rgb(255_255_255/0.07),0px_0px_0px_50px_rgb(255_255_255/0.05)] md:h-[clamp(120px,25vh,300px)]">
         {art}
       </div>
-      <div className="flex grow [flex-basis:0%] flex-col px-6.75 pt-6.25 pb-6 max-md:px-5.5 max-md:py-5.25 md:px-[clamp(24px,2.6vw,44px)] md:py-[clamp(12px,2.2vh,24px)]">
-        <div className="font-label text-[13px] leading-[normal] font-medium tracking-normal text-white normal-case">
-          {kicker}
-        </div>
-        <h2 className="mt-2.5 mb-2.25 font-display text-[clamp(36px,5.4vh,52px)] leading-[0.98] font-semibold tracking-normal text-balance whitespace-normal text-white uppercase md:my-[clamp(4px,0.9vh,10px)]">
+      <div className="flex grow flex-col px-5.5 pt-3 pb-5.5 md:px-[clamp(24px,2.6vw,44px)] md:pb-[clamp(18px,3vh,32px)]">
+        <h2 className="my-0 font-display text-[clamp(36px,5.4vh,52px)] leading-[0.98] font-semibold tracking-normal text-balance whitespace-normal text-white uppercase">
           {title}
         </h2>
-        <p className="my-0 max-w-97.5 font-label text-[15px] leading-[1.5] font-normal text-white md:max-w-[60ch] md:text-[16px]">
-          {about}
-        </p>
-        <div className="mt-auto flex items-center justify-between pt-3.5">
-          <span className="inline-flex items-center gap-2.5 text-[15px] font-bold whitespace-nowrap text-white">
-            {action}{' '}
-            <span className="grid size-7.5 shrink-0 items-center justify-items-center rounded-full border border-white leading-[1] [transition:transform_0.3s_cubic-bezier(0.2,0.75,0.25,1),background_0.3s,border-color_0.3s] group-hover/choice:bg-white group-hover/choice:text-jet group-focus-visible/choice:bg-white group-focus-visible/choice:text-jet">
+        <p className="mt-2 mb-0 font-label text-[16px] leading-[1.5] font-normal text-white md:text-[17px]">{about}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-4.5">
+          <Link
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5.5 font-label text-[15px] leading-[normal] font-semibold text-jet no-underline before:absolute before:inset-0 before:rounded-[32px] focus-visible:outline-none focus-visible:before:outline-3 focus-visible:before:-outline-offset-6 focus-visible:before:outline-white focus-visible:before:outline-solid"
+            to={to}
+          >
+            {action}
+            <span
+              className="transition-transform duration-300 group-hover/choice:translate-x-0.5 group-hover/choice:-translate-y-0.5 motion-reduce:transition-none"
+              aria-hidden="true"
+            >
               ↗
             </span>
-          </span>
+          </Link>
+          {also && (
+            <Link
+              className="relative py-3 font-label text-[15px] leading-[normal] font-semibold text-white underline decoration-white/50 underline-offset-[5px] hover:decoration-white focus-visible:outline-white"
+              to={also[1]}
+            >
+              {also[0]}
+            </Link>
+          )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
