@@ -6,6 +6,10 @@ import { startAuth } from './auth/auth';
 import './lib/install';
 import './index.css';
 
+/* A shared product link is a real address, so that WhatsApp and search engines can read it. In here it is #/p/… */
+const [, product] = window.location.pathname.match(/^\/p\/([\w-]+)\/?$/) || [];
+if (product) window.history.replaceState(null, '', '/' + window.location.search + (window.location.hash || '#/p/' + product));
+
 startAuth();
 
 createRoot(document.getElementById('root')).render(

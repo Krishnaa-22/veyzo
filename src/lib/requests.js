@@ -180,6 +180,7 @@ export async function productInPhoto(src) {
     return { state: 'failed' };
   }
 }
-export const productLink = (id) => window.location.origin + window.location.pathname + '#/p/' + id;
+/* a real address, see src/server/productPage.js */
+export const productLink = (id) => window.location.origin + '/p/' + id;
 
 export const shareLink = (share) => window.location.origin + window.location.pathname + '#/r/' + share;
