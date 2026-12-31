@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Changed from '../components/Changed';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import Avoid from '../components/Avoid';
@@ -136,7 +137,11 @@ export default function Review() {
             Invitations{pending ? ` (${pending})` : ''}
           </Tab>
         </nav>
-        {tab !== 'g' && tab !== 'compare' && tab !== 'new' && <CheckIn />}
+        {tab !== 'g' && tab !== 'compare' && tab !== 'new' && (
+          <Changed>
+            <CheckIn />
+          </Changed>
+        )}
         {tab === 'temp' && <PublicGroups />}
         {tab === 'find' && <Experiences />}
         {tab === 'new' && <OwnReview />}

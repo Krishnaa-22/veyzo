@@ -133,6 +133,16 @@ export async function answerOutcome(request, bought, right) {
   return problem || (data ? '' : 'This was already answered.');
 }
 
+/* Your closed requests whose verdict is another one than you last saw. See the function in the database. Empty when it could not be loaded. */
+export const changedVerdicts = async () => (await ask(() => supabase.rpc('changed_verdicts'))).data || [];
+
+/* You have seen this verdict. Returns what went wrong, or ''. */
+export async function sawVerdict(request, verdict) {
+  const wrong = 'That was not saved. Check your connection and try again.';
+  const { data, problem } = await ask(() => supabase.rpc('saw_verdict', { request, verdict }), wrong);
+  return problem || (data ? '' : wrong);
+}
+
 /* How often our advice was right: { yes, partly, no }, or null when it could not be loaded */
 export const veyzoScore = async () => (await ask(() => supabase.rpc('veyzo_score'))).data || null;
 

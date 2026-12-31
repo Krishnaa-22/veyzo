@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import Topbar from '../components/Topbar';
+import Changed from '../components/Changed';
 import MyQueries from '../components/MyQueries';
 import { DiscoverArt, ReviewArt } from '../components/ChoiceArt';
 import { usePage } from '../lib/usePage';
@@ -26,6 +27,7 @@ export default function Gateway() {
             Every great decision starts somewhere. Choose how you'd like to begin.
           </p>
         </section>
+        <Changed className="mx-auto mb-2 w-full max-w-190" />
         <section
           className="mx-auto grid grid-cols-[1fr_1fr] gap-[clamp(10px,1.4vw,20px)] max-md:grid-cols-[1fr] md:w-full"
           aria-label="Choose your Veyzo experience"

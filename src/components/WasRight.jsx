@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { answerOutcome, dueOutcomes, veyzoScore } from '../lib/requests';
+import { VERDICT_NAMES } from '../lib/verdicts';
 import { AskCard, Question, Thanks } from './CheckIn';
 
-const SAID = { RECOMMEND: 'Recommend', CONSIDER: 'Consider', 'NOT RECOMMENDED': 'Not recommended' };
 const BOUGHT = [
   ['yes', 'Yes'],
   ['other', 'Something else'],
@@ -60,7 +60,7 @@ export default function WasRight() {
       <Thanks>{thanks}</Thanks>
       {now && (
         <AskCard
-          about={'You asked about this. Veyzo said: ' + SAID[now.verdict]}
+          about={'You asked about this. Veyzo said: ' + VERDICT_NAMES[now.verdict]}
           title={`Did you buy the ${now.product}?`}
           problem={problem}
           send={busy ? 'Sending…' : 'Send'}

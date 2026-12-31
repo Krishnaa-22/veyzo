@@ -1,6 +1,7 @@
 /* What is inside each dropdown of the chat */
 import { midway } from '../lib/format';
 import Avoid from '../components/Avoid';
+import { Before } from '../components/Changed';
 import WhenItBroke from '../components/Broke';
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
@@ -207,6 +208,7 @@ export function Summary({ bubble, store, group }) {
       >
         {verdict}
       </h2>
+      <Before verdict={ai.verdict} before={ai.before} className="my-2 text-[13px] leading-[1.45] whitespace-normal text-muted" />
       <RequestText bubble={bubble} store={store} group={group} />
       <Avoid list={ai.avoid} note="In the owners' own words" className="my-2 whitespace-normal" />
       <WhenItBroke data={ai.broke} className="my-2 rounded-[14px] bg-pale px-4 py-3.5" />

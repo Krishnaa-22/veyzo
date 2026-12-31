@@ -4,7 +4,7 @@ import { missingIn } from '../lib/faults';
 import { BrokeQuestion } from './Broke';
 import WasRight from './WasRight';
 
-const pillStyle =
+export const pillStyle =
   'cursor-pointer rounded-full border border-mist bg-white px-4 py-2.75 font-label text-[13px] leading-[normal] font-semibold text-jet transition-[background,border-color] hover:border-jet aria-pressed:border-jet aria-pressed:bg-jet aria-pressed:text-white';
 const TITLE = { 1: '1-month check-in', 6: '6-month check-in', 12: '1-year check-in' };
 const HAPPY = [
@@ -52,9 +52,9 @@ export function AskCard({ about, title, children, problem, send, onSend, extra, 
   /* the black top of the page reaches as far below the card as it did without it: what follows has white letters */
   const card = useRef(null);
   useEffect(() => {
-    const sky = parseFloat(getComputedStyle(document.body).getPropertyValue('--sky')) || 430;
+    const sky = getComputedStyle(document.body).getPropertyValue('--sky').trim() || '430px';
     const watch = new ResizeObserver(([entry]) =>
-      document.body.style.setProperty('--sky', sky + entry.target.offsetHeight + 'px'),
+      document.body.style.setProperty('--sky', `calc(${sky} + ${entry.target.offsetHeight}px)`),
     );
     watch.observe(card.current);
     return () => {

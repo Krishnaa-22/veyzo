@@ -8,6 +8,7 @@ import { nameInLink } from '../lib/productLink';
 import { copyText } from '../lib/clipboard';
 import { createQuery, recordQuery, tabRequest } from '../lib/queries';
 import Avoid from '../components/Avoid';
+import { Before } from '../components/Changed';
 import WhenItBroke from '../components/Broke';
 import { verdictOf } from '../lib/liveChat';
 import { shareLink } from '../lib/requests';
@@ -782,6 +783,7 @@ function Community({ s, img, search, onRestart }) {
               ? 'No owner reviews count yet. Open the community and choose Invite people in its menu.'
               : 'No owner reviews count yet. Share the link to bring in people who own it.'}
         </p>
+        <Before verdict={result?.verdict} before={result?.before} className="text-[15px] leading-[1.5] text-mist xl:text-[18px]" />
         <Avoid list={result?.avoid} note="In the owners' own words" className="xl:text-[18px]" />
         <WhenItBroke data={result?.broke} className="rounded-[14px] bg-pale px-4 py-3.5 xl:text-[18px]" />
       </section>

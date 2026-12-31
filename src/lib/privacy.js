@@ -18,7 +18,7 @@ export const PRIVACY = [
       'Your requests: the product, budget, what matters to you, and any note you add.',
       'What you do in communities: messages, reviews, photos, links, prices, reactions, helpful votes and reports.',
       'Details you add to a review, if you want to: what you use the product for, how much, and whether you are, for example, a student. Also whether something went wrong with it, and whether you got it free or were paid.',
-      'What we advised when your request closed, and what you answer when we ask later whether you bought it and whether we were right. Others see only how many people gave each answer.',
+      'What we advised when your request closed, whether you saw that it changed later, and what you answer when we ask later whether you bought it and whether we were right. Others see only how many people gave each answer.',
       'Whether you asked us to email you about a product or a request later, and which of these emails were sent. They go to the address you sign in with, through Google\u2019s Gmail. Every one has a link that stops them.',
       'Whether you tapped “Same here” or “Not for me” on a problem somebody else named. Others see only the numbers.',
       'What you answer when we ask you about a product again after 1, 6 and 12 months. And, only if you tick it, that you wrote a review from the phone it is about: we keep the name of the phone, not what your browser sent.',
