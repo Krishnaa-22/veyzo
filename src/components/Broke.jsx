@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { faultsOf, whenItBroke } from '../lib/liveChat';
+import Count from './Count';
 import { FIXED, STARTED, faultText, fixedText, partName, partsFor, startedText } from '../lib/faults';
 
 /* Fewer answers than this say nothing about the product */
@@ -93,13 +94,19 @@ export function BrokeList({ data, short }) {
   const fine = data.asked - data.had;
   return (
     <>
-      <p className="my-0 font-semibold">
-        {data.had ? `${data.had} of ${data.asked} owners had a problem` : `None of ${data.asked} owners had a problem`}
-      </p>
+      {short ? (
+        <p className="my-0 font-semibold">
+          {data.had || 'None'} of {data.asked} owners had a problem
+        </p>
+      ) : (
+        <Count count={data.had} of={data.asked}>
+          owners had a problem
+        </Count>
+      )}
       {data.parts.length > 0 && (
         <ul className={'my-0 grid list-none pl-0 ' + (short ? 'mt-1.5 gap-1.5' : 'mt-2.5')}>
           {data.parts.slice(0, short ? 3 : 5).map((p) => (
-            <li key={p.part} className={short ? '' : 'border-t border-t-mist py-2.5'}>
+            <li key={p.part} className={short ? '' : 'border-t border-t-mist py-2.5 first:border-t-0'}>
               <span className={short ? '' : 'font-semibold'}>
                 {partName(p.part)} · {p.owners} {p.owners === 1 ? 'owner' : 'owners'}
               </span>
@@ -128,9 +135,9 @@ export function BrokeList({ data, short }) {
   );
 }
 
-/* The box under a verdict and above the reviews of one product. Nothing is shown when nobody answered. */
+/* The box under a verdict and above the reviews of one product. Nothing is shown until enough owners answered. */
 export default function WhenItBroke({ data, className = '' }) {
-  if (!data?.asked) return null;
+  if (!data || data.asked < ENOUGH) return null;
   return (
     <section className={'text-[15px] leading-[1.45] whitespace-normal text-jet ' + className} aria-label="When it broke">
       <h3 className="mt-0 mb-1 font-display text-[24px] leading-[1.05] font-semibold tracking-normal text-jet">When it broke</h3>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { answerOutcome, dueOutcomes, veyzoScore } from '../lib/requests';
 import { VERDICT_NAMES } from '../lib/verdicts';
 import { AskCard, Question, Thanks } from './CheckIn';
+import Count from './Count';
 
 const BOUGHT = [
   ['yes', 'Yes'],
@@ -80,7 +81,7 @@ export default function WasRight() {
 /* How many buyers have to answer before the number says anything */
 const ENOUGH = 5;
 
-/* How often our advice was right, the bad answers too */
+/* How often our advice was right, the bad answers too. Nothing until enough people answered. */
 export function Score() {
   const [score, setScore] = useState(null);
   useEffect(() => {
@@ -93,38 +94,27 @@ export function Score() {
   if (!score) return null;
   const { yes, partly, no } = score;
   const total = yes + partly + no;
+  if (total < ENOUGH) return null;
 
   return (
     <section
       aria-label="Was Veyzo right?"
-      className="mb-3 grid shrink-0 gap-2.5 rounded-[32px] bg-white px-[clamp(18px,4vw,30px)] py-5 text-jet shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)]"
+      className="mb-3 shrink-0 rounded-[32px] bg-white p-[clamp(18px,4vw,30px)] text-jet shadow-[0px_24px_44px_-30px_rgb(11_11_12/0.35)]"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="my-0 font-display text-[27px] leading-[1.05] font-semibold">Was Veyzo right?</h2>
-        <p className="my-0 text-[15px] font-semibold">
-          {total >= ENOUGH ? (
-            <>
-              Yes, for <span className="text-cherry">{yes} of {total}</span> buyers
-            </>
-          ) : (
-            <span className="font-normal text-muted">
-              Not enough answers yet ({total} of {ENOUGH})
-            </span>
-          )}
-        </p>
-      </div>
-      {total >= ENOUGH && (
-        <>
-          <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-pale">
-            <span className="bg-cherry" style={{ width: (100 * yes) / total + '%' }} />
-            <span className="bg-smoke" style={{ width: (100 * partly) / total + '%' }} />
-            <span className="bg-jet" style={{ width: (100 * no) / total + '%' }} />
-          </div>
-          <p className="my-0 text-[13px] text-muted">
-            {partly} said partly, {no} said no. We show the bad ones too.
-          </p>
-        </>
-      )}
+      <h2 className="mt-0 mb-1 font-display text-[24px] leading-[1.05] font-semibold">Was Veyzo right?</h2>
+      <Count
+        count={yes}
+        of={total}
+        more={[
+          [partly, 'bg-smoke'],
+          [no, 'bg-jet'],
+        ]}
+      >
+        buyers said yes
+      </Count>
+      <p className="mt-2.5 mb-0 text-[14px] text-muted">
+        {partly} said partly, {no} said no. We show the bad ones too.
+      </p>
     </section>
   );
 }
