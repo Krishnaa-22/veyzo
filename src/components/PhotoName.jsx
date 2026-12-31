@@ -16,7 +16,7 @@ const pillStyle =
 /* A photo of a product, its box or a shop page: an AI reads the name, and the person says whether it is right.
    Nothing is filled in before that. The field for the name has to be above this box.
    photo: see ImageUpload. note: what to add about the photo. onTake gets { product, category, exact }. */
-export default function PhotoName({ title, note, photo, setPhoto, onTake, onRefuse }) {
+export default function PhotoName({ title, note, short, photo, setPhoto, onTake, onRefuse }) {
   /* { state: 'reading' }, an answer of productInPhoto, or null */
   const [seen, setSeen] = useState(null);
   const newest = useRef(0);
@@ -31,6 +31,7 @@ export default function PhotoName({ title, note, photo, setPhoto, onTake, onRefu
 
   return (
     <ImageUpload
+      short={short}
       title={title}
       note={
         <>

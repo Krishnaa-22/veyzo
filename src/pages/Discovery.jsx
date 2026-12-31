@@ -31,6 +31,8 @@ const PRODUCTS = {
   'Cotton linen shirt': 'Clothing',
 };
 const NAMES = Object.keys(PRODUCTS);
+/* the ones shown under the box, one of each kind */
+const EXAMPLES = ['Samsung Galaxy A56 5G', 'MacBook Air M4', 'Cotton linen shirt'];
 const PRIORITIES = {
   Phone: [
     'Camera',
@@ -239,7 +241,7 @@ export default function Discovery() {
             photo={photo}
             setPhoto={setPhoto}
           />
-          <p className="my-0 max-w-[75ch] text-[13px] text-cherry-deep" role="alert">
+          <p className="my-0 max-w-[75ch] text-[13px] text-cherry-deep empty:hidden" role="alert">
             {error}
           </p>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 xl:row-start-15 xl:self-end">
@@ -335,7 +337,7 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
         <div className="col-span-full grid content-start gap-2.5 rounded-[22px] bg-pale p-4">
           <Field
             ref={nameBox}
-            label="🔍 Search by product name"
+            label="Search by product name"
             type="search"
             value={s.name}
             onChange={(e) => type(withProduct(s, e.target.value))}
@@ -349,14 +351,19 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
             ))}
           </datalist>
           <div className="flex flex-wrap items-center gap-2">
-            {NAMES.map((p) => (
+            <span className="text-[13px] text-muted xl:text-[15px]">For example:</span>
+            {EXAMPLES.map((p) => (
               <Pill key={p} on={shown.name === p} onClick={() => act(withProduct(s, p))}>
                 {p}
               </Pill>
             ))}
           </div>
         </div>
+        <p className="col-span-full mt-1 mb-0 text-[14px] leading-[1.4] font-semibold xl:text-[16px]">
+          Don&apos;t know the exact name? Use a photo or a link.
+        </p>
         <PhotoName
+          short
           title="Add a photo or a screenshot"
           photo={photo}
           setPhoto={setPhoto}

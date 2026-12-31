@@ -10,8 +10,8 @@ const textButtonStyle =
 const carriesFiles = (e) => [...e.dataTransfer.types].includes('Files');
 
 /* An upload box: drop a picture on it or click it, then crop or remove the picture.
-   note: a small line under the box. children: what is said about the picture. photo is null or { src, original, name }: src is the picture to show, original is the one before cropping. */
-export default function ImageUpload({ title, note, photo, onPick, onCrop, onRemove, children }) {
+   note: a small line under the box. short: a lower box. children: what is said about the picture. photo is null or { src, original, name }: src is the picture to show, original is the one before cropping. */
+export default function ImageUpload({ title, note, short, photo, onPick, onCrop, onRemove, children }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
   const [cropping, setCropping] = useState(false);
@@ -59,8 +59,9 @@ export default function ImageUpload({ title, note, photo, onPick, onCrop, onRemo
     >
       <b className="text-[13px] font-semibold xl:text-[14px]">{title}</b>
       <button
-        className="grid min-h-30 w-full min-w-0 cursor-pointer content-center justify-items-center gap-2.5 text-balance rounded-[14px] border-2 border-dashed border-smoke bg-white p-4 text-center font-label text-[14px] leading-[1.5] font-normal text-muted transition-[background,border-color] hover:border-cherry data-over:border-cherry data-over:bg-[#fbe9ec] xl:text-[16px]"
+        className="grid min-h-30 data-short:min-h-18 data-short:p-3 w-full min-w-0 cursor-pointer content-center justify-items-center gap-2.5 text-balance rounded-[14px] border-2 border-dashed border-smoke bg-white p-4 text-center font-label text-[14px] leading-[1.5] font-normal text-muted transition-[background,border-color] hover:border-cherry data-over:border-cherry data-over:bg-[#fbe9ec] xl:text-[16px]"
         type="button"
+        data-short={short ? '' : undefined}
         data-over={over ? '' : undefined}
         onClick={() => input.current.click()}
       >
