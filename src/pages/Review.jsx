@@ -4,6 +4,7 @@ import Changed from '../components/Changed';
 import CheckIn from '../components/CheckIn';
 import Compare from '../components/Compare';
 import Avoid from '../components/Avoid';
+import { BillBadge, OwnBill } from '../components/Bill';
 import WhenItBroke, { Fault, useBroke } from '../components/Broke';
 import Empty from '../components/Empty';
 import OwnReview from '../components/OwnReview';
@@ -443,6 +444,7 @@ function Experiences() {
               )}
               {r.features && <p className="my-0 wrap-anywhere">{r.features}</p>}
               {r.incentive && <p className="my-0 font-semibold text-cherry-deep">Got it free or was paid</p>}
+              <BillBadge review={r.id} />
               {r.sent_from && (
                 <details>
                   <summary className={chipStyle + ' w-fit cursor-pointer'}>Sent from this phone model</summary>
@@ -468,6 +470,7 @@ function Experiences() {
                   {c.problems && <ProblemVote review={r.id} after={c.after} />}
                 </div>
               ))}
+              {r.mine && !r.incentive && <OwnBill review={r.id} />}
               {notes[r.id] ? (
                 <p className="my-0 text-[13px] text-muted" role="status">
                   {notes[r.id]}

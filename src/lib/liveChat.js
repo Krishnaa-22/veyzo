@@ -2,6 +2,7 @@
    It hands the chat screen its messages in the shape that screen already uses. Older requests, which are only in this browser, do not come here. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentUserId } from '../auth/auth';
+import { clearBills } from './bills';
 import { eligibility, rankFor } from './communities';
 import { budgetOf, productKey } from './format';
 import { closeQuery, findQuery } from './queries';
@@ -271,6 +272,9 @@ export const problemsOf = together('problems_of');
 
 /* What owners answered to "did anything go wrong": [{ review, after, wrong, part, started, fixed }] */
 export const faultsOf = together('faults_of');
+
+/* What became of the bills: [{ review, state }] */
+export const billsOf = together('bills_of');
 
 /* The same for a product, or for the product of a public review: { asked, had, long, parts }, or null */
 export const whenItBroke = async ({ product, review }) =>
@@ -745,6 +749,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
           NOT_CHANGED,
         );
         if (gone?.length) ask(() => photos().remove(gone), '');
+        if (gone) clearBills();
         await refresh();
         return wrong || (gone ? '' : NOT_CHANGED);
       }

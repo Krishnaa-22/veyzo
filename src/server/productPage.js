@@ -52,7 +52,7 @@ function plain(p) {
   const reviews = p.reviews
     .map(
       (r) =>
-        `<article><p><small>A Veyzo member, used ${safe(r.usage.toLowerCase())}${r.rating ? `, ${+r.rating} of 5` : ''}${r.incentive ? '. Got it free or was paid' : ''}</small></p><p>${safe(r.body)}</p>` +
+        `<article><p><small>A Veyzo member, used ${safe(r.usage.toLowerCase())}${r.rating ? `, ${+r.rating} of 5` : ''}${r.incentive ? '. Got it free or was paid' : ''}${r.bill ? '. Bill checked' : ''}</small></p><p>${safe(r.body)}</p>` +
         r.later.map((c) => (c.problems ? `<p>${+c.after} months later: ${safe(c.problems)}</p>` : '')).join('') +
         '</article>',
     )

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/auth';
 import Avoid from '../components/Avoid';
+import { BillChecked } from '../components/Bill';
 import WhenItBroke from '../components/Broke';
 import Topbar from '../components/Topbar';
 import { laterText, laterTitle } from '../lib/chat';
@@ -154,6 +155,7 @@ function Product({ p, signedIn }) {
               {(r.variant || r.features) && (
                 <p className="my-0 text-[13px] wrap-anywhere text-muted">{[r.variant, r.features].filter(Boolean).join(' · ')}</p>
               )}
+              {r.bill && <BillChecked className="mt-1.5" />}
               {r.incentive && <p className="my-0 text-[13px] font-semibold text-cherry-deep">Got it free or was paid. This one does not count.</p>}
               <p className="mt-2 mb-0 text-[16px] leading-[1.5] wrap-anywhere whitespace-pre-line">{r.body}</p>
               <Went faults={r.faults} after={0} />

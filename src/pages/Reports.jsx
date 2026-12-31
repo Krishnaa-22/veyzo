@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Confirm from '../components/Confirm';
 import Topbar from '../components/Topbar';
+import { billsWaiting, judgeBill, loadBills } from '../lib/bills';
+import { midway } from '../lib/format';
 import { decide, loadReports, reportsWaiting } from '../lib/reports';
 import { usePage } from '../lib/usePage';
 
@@ -19,7 +22,8 @@ const day = (at) => new Date(at).toLocaleDateString('en-IN', { dateStyle: 'mediu
 export default function Reports() {
   usePage('review', 'Reports · Veyzo');
   const [waiting, setWaiting] = useState(); // undefined: loading, null: not a moderator
-  const [done, setDone] = useState(false);
+  const [bills, setBills] = useState(0); // how many bills wait
+  const [view, setView] = useState('waiting'); // waiting, done or bills
   const [found, setFound] = useState(null);
   const [turn, setTurn] = useState(0); // goes up when the list has to be read again
   const [busy, setBusy] = useState(false);
@@ -27,31 +31,36 @@ export default function Reports() {
 
   useEffect(() => {
     let here = true;
-    Promise.all([reportsWaiting(), loadReports(done)]).then(([count, answer]) => {
+    Promise.all([
+      reportsWaiting(),
+      billsWaiting(),
+      view === 'bills' ? loadBills() : loadReports(view === 'done'),
+    ]).then(([count, billCount, answer]) => {
       if (!here) return;
       setWaiting(count);
+      setBills(billCount || 0);
       setFound(answer);
       setBusy(false);
     });
     return () => {
       here = false;
     };
-  }, [done, turn]);
+  }, [view, turn]);
 
   async function act(r, action, said) {
     if (busy) return;
     setBusy(true);
-    const problem = await decide(r.report, action);
+    const problem = await (view === 'bills' ? judgeBill(r, action === 'checked') : decide(r.report, action));
     setNote(problem || said);
     if (problem) setBusy(false);
     else setTurn((n) => n + 1);
   }
 
   function open(next) {
-    if (next === done) return;
+    if (next === view) return;
     setNote('');
     setFound(null);
-    setDone(next);
+    setView(next);
   }
 
   const nobody = waiting === null && found && !found.problem;
@@ -75,13 +84,18 @@ export default function Reports() {
         ) : (
           <>
             <p className="mt-0 mb-4 text-[13px] text-white">
-              Hide spam, abuse, fake reviews and private details. An honest bad review stays.
+              {view === 'bills'
+                ? 'Is it a bill for this product? Your answer deletes the photo.'
+                : 'Hide spam, abuse, fake reviews and private details. An honest bad review stays.'}
             </p>
             <div className="flex gap-2">
-              <button type="button" className={tab} aria-pressed={!done} onClick={() => open(false)}>
+              <button type="button" className={tab} aria-pressed={view === 'waiting'} onClick={() => open('waiting')}>
                 Waiting{waiting ? ` (${waiting})` : ''}
               </button>
-              <button type="button" className={tab} aria-pressed={done} onClick={() => open(true)}>
+              <button type="button" className={tab} aria-pressed={view === 'bills'} onClick={() => open('bills')}>
+                Bills{bills ? ` (${bills})` : ''}
+              </button>
+              <button type="button" className={tab} aria-pressed={view === 'done'} onClick={() => open('done')}>
                 Done
               </button>
             </div>
@@ -89,12 +103,16 @@ export default function Reports() {
               {note}
             </p>
             <div className="grid gap-3">
-              {found?.list.map((r) => (
-                <Report key={r.report} r={r} busy={busy} act={act} />
-              ))}
+              {found?.list.map((r) =>
+                view === 'bills' ? (
+                  <Bill key={r.file} b={r} busy={busy} act={act} />
+                ) : (
+                  <Report key={r.report} r={r} busy={busy} act={act} />
+                ),
+              )}
               {!found?.list.length && (
                 <p className={card + ' my-0 text-center text-[18px]'} role="status">
-                  {!found ? 'Loading…' : found.problem || (done ? 'Nothing decided yet.' : 'Nothing is waiting.')}
+                  {!found ? 'Loading…' : found.problem || (view === 'done' ? 'Nothing decided yet.' : 'Nothing is waiting.')}
                 </p>
               )}
             </div>
@@ -163,6 +181,56 @@ function Report({ r, busy, act }) {
           </button>
         )}
       </div>
+    </section>
+  );
+}
+
+/* A photo of a bill beside the review it belongs to */
+function Bill({ b, busy, act }) {
+  const sure = useRef(null);
+  return (
+    <section className={card + ' grid gap-3'} aria-label={'Bill: ' + b.product}>
+      <h2 className="my-0 font-display text-[clamp(24px,3vw,32px)] leading-[1.05] font-semibold wrap-anywhere">{b.product}</h2>
+      <p className="my-0 text-[13px] text-muted">
+        Used {midway(b.usage)}
+        {b.rating ? ` · ${b.rating} of 5` : ''} · review written {day(b.written_at)}
+        <br />
+        Written by {b.mine ? 'you' : b.written_by} · bill sent {day(b.sent_at)}
+      </p>
+      {b.url ? (
+        <a className="justify-self-start" href={b.url} target="_blank" rel="noreferrer" aria-label="Open the bill in full size">
+          <img className="block max-h-130 max-w-full rounded-[14px] border border-mist" src={b.url} alt="Bill" />
+        </a>
+      ) : (
+        <p className="my-0 text-[14px]">The photo is gone, so there is nothing to check.</p>
+      )}
+      <p className="my-0 rounded-[14px] bg-pale px-4 py-3 text-[16px] leading-[1.5] wrap-anywhere whitespace-pre-line">{b.body}</p>
+      <p className="my-0 text-[13px] leading-[1.5] text-muted">
+        Look for the same product, a shop, and a date that fits how long they say they have used it.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {b.url && (
+          <button type="button" className={red} disabled={busy} onClick={() => sure.current.showModal()}>
+            Checked
+          </button>
+        )}
+        <button
+          type="button"
+          className={plain}
+          disabled={busy}
+          onClick={() => act(b, 'unclear', 'No badge. The photo is deleted, and the writer can send a clearer one.')}
+        >
+          Can&apos;t tell
+        </button>
+      </div>
+      <Confirm
+        ref={sure}
+        title="Give the badge?"
+        yes="Yes, checked"
+        onYes={() => act(b, 'checked', 'The review now says “Bill checked”. The photo is deleted.')}
+      >
+        The photo is deleted, so you cannot look at it again.
+      </Confirm>
     </section>
   );
 }

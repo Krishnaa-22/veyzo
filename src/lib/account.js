@@ -151,7 +151,7 @@ export async function deleteAccount() {
   try {
     const { data, error } = await supabase.rpc('my_files');
     if (error) return failed;
-    for (const bucket of ['avatars', 'chat-photos']) {
+    for (const bucket of ['avatars', 'chat-photos', 'bills']) {
       const files = data.filter((f) => f.bucket === bucket).map((f) => f.file);
       while (files.length) {
         const { error: kept } = await supabase.storage.from(bucket).remove(files.splice(0, 100));

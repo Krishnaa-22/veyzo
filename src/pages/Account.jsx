@@ -10,6 +10,7 @@ import { eraseQueries } from '../lib/queries';
 import { accountDeleted, useAuth } from '../auth/auth';
 import { cropSquare } from '../lib/image';
 import { myReviews } from '../lib/liveChat';
+import { billsWaiting } from '../lib/bills';
 import { reportsWaiting } from '../lib/reports';
 import { usePage } from '../lib/usePage';
 
@@ -465,11 +466,13 @@ function Settings({ notify }) {
   const { profile, problem } = useProfile();
   /* the reviews you wrote in real communities; null until they are loaded */
   const [reviews, setReviews] = useState(null);
-  /* how many reports are waiting; null for everyone who does not moderate */
+  /* how many reports and bills are waiting; null for everyone who does not moderate */
   const [waiting, setWaiting] = useState(null);
   useEffect(() => {
     let here = true;
-    reportsWaiting().then((count) => here && setWaiting(count));
+    Promise.all([reportsWaiting(), billsWaiting()]).then(
+      ([reports, bills]) => here && setWaiting(reports === null ? null : reports + (bills || 0)),
+    );
     myReviews().then(({ data }) => here && data && setReviews(data));
     return () => {
       here = false;

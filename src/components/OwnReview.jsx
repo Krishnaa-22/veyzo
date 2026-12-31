@@ -6,6 +6,7 @@ import { productLink } from '../lib/requests';
 import { copyText } from '../lib/clipboard';
 import { kindOf } from '../lib/productLink';
 import { BrokeQuestion } from './Broke';
+import { OwnBill } from './Bill';
 import PhotoName from './PhotoName';
 
 const KINDS = ['Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
@@ -87,7 +88,7 @@ export default function OwnReview() {
     const { id, problem: wrong } = await postOwnReview({ ...form, category, notFor: tidyNotFor(notFor) });
     setBusy(false);
     if (wrong) return setProblem(wrong);
-    setPosted({ id, name: product.trim() });
+    setPosted({ id, name: product.trim(), incentive });
     setNote('');
     setForm(EMPTY);
     closeCamera();
@@ -124,6 +125,15 @@ export default function OwnReview() {
           </button>
         </div>
         <p className="mt-4 mb-0 text-[14px] wrap-anywhere text-muted empty:hidden">{note}</p>
+        {!posted.incentive && (
+          <div className="mt-6 border-t border-t-line pt-6">
+            <h3 className="mt-0 mb-1 text-[17px] font-semibold">Do you still have the bill?</h3>
+            <p className="mt-0 mb-4 text-[15px] leading-[1.5] text-muted">
+              Add a photo of it, and your review can get a “Bill checked” badge. This is optional.
+            </p>
+            <OwnBill review={posted.id} />
+          </div>
+        )}
       </section>
     );
 
