@@ -40,7 +40,9 @@ product: brand and model as a buyer would say it, for example "Samsung Galaxy A5
 At most 8 words. No color, storage, price, seller, rating or description. On a shop page it is the main product, not the
 suggestions around it. Words printed on the product, the box or the page are worth more than what it looks like.
 category: one of Phone, Laptop, Audio, Clothing, Other.
-exact: true only if the model can be read in the picture. false if you go by the looks, or only know the brand.
+exact: true only if the model can be read as words in the picture. false if you go by the looks, or only know the brand.
+When exact is false, leave the model out of product: a blue phone with only SAMSUNG on it is "Samsung Galaxy", not
+"Samsung Galaxy M14". Many models look the same, so a guess misleads the buyer.
 If there is no product, or you do not know the brand or the kind of product, give "" as product. Never invent a model.
 Say nothing about people in the picture.`;
 
@@ -53,10 +55,14 @@ export function check(answer) {
   const product = typeof answer?.product === 'string' ? answer.product.replace(/[\s"<>]+/g, ' ').trim() : '';
   if (product.length > 90 || !/\p{L}{2}/u.test(product) || /https?:|www\.|@/i.test(product)) return null;
   if (/^(unknown|none|n\/a|no product|not (sure|clear|visible).*|null|product)$/i.test(product)) return null;
+  const exact = answer.exact === true;
+  /* told not to guess a model, it sometimes does: without the words that have a number in them only the brand is left */
+  const sure = exact ? product : product.split(' ').filter((word) => !/\d/.test(word)).join(' ');
+  if (!/\p{L}{2}/u.test(sure)) return null;
   return {
-    product,
+    product: sure,
     category: CATEGORIES.includes(answer.category) ? answer.category : 'Other',
-    exact: answer.exact === true,
+    exact,
   };
 }
 

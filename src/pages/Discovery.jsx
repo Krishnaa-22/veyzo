@@ -314,6 +314,7 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
   /* what the AI makes of the photo: { state: 'reading' }, an answer of productInPhoto, or null */
   const [seen, setSeen] = useState(null);
   const newest = useRef(0);
+  const nameBox = useRef(null);
 
   function identifyLink() {
     const found = nameInShare(url.current.value.trim());
@@ -363,6 +364,7 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
       <div className="grid grid-cols-[1fr_1fr] gap-3 max-xs:grid-cols-[1fr]">
         <div className="col-span-full grid content-start gap-2.5 rounded-[22px] bg-pale p-4">
           <Field
+            ref={nameBox}
             label="🔍 Search by product name"
             type="search"
             value={s.name}
@@ -408,21 +410,30 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
               {seen.state === 'found' ? (
                 <>
                   <p className="my-0 text-[16px] leading-[1.4] wrap-anywhere">
-                    Is this the <b>{seen.product}</b>?
+                    {seen.exact ? (
+                      <>
+                        Is this the <b>{seen.product}</b>?
+                      </>
+                    ) : (
+                      <>
+                        This looks like <b>{seen.product}</b>.
+                      </>
+                    )}
                   </p>
                   {!seen.exact && (
                     <p className="my-0 text-[13px] leading-[1.5] text-muted">
-                      The exact model is not readable in the photo, so please check it.
+                      We can&apos;t read the exact model in the photo, and we don&apos;t guess. You can add it yourself.
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     <Pill
                       onClick={() => {
-                        take(seen.product, seen.category, seen.exact ? '' : 'Please check the model in the name above.');
+                        take(seen.product, seen.category, seen.exact ? '' : 'Please add the model to the name above.');
                         setSeen(null);
+                        if (!seen.exact) nameBox.current.focus();
                       }}
                     >
-                      Yes
+                      {seen.exact ? 'Yes' : 'Yes, add the model'}
                     </Pill>
                     <Pill
                       onClick={() => {
