@@ -6,7 +6,7 @@ import WhenItBroke from '../components/Broke';
 import { useEffect, useState } from 'react';
 import { displayName } from '../lib/account';
 import { cancelInvite, invite, invitesOf } from '../lib/invitations';
-import { communityOf, summaryOf } from '../lib/liveChat';
+import { communityOf, summaryOf, verdictOf } from '../lib/liveChat';
 import {
   EMOJI,
   LABEL,
@@ -182,18 +182,23 @@ function Written({ content, sources, noteStyle }) {
 
 export function Summary({ bubble, store, group }) {
   const rule = summarize(store, group);
-  const [ai, setAi] = useState({ state: group.share ? 'loading' : 'off' });
+  const [written, setAi] = useState({ state: group.share ? 'loading' : 'off' });
+  /* the verdict itself needs no AI, so it does not wait for one */
+  const [quick, setQuick] = useState(null);
   useEffect(() => {
     if (!group.share) return;
     let here = true;
+    verdictOf(group.share).then((answer) => here && setQuick(answer));
     summaryOf(group.share).then((answer) => here && setAi(answer));
     return () => {
       here = false;
     };
   }, [group.share]);
+  const ai = { ...quick, ...written };
+  const loading = ai.state === 'loading';
   const ready = ai.state === 'ready';
   /* the database also counts reviews that everyone can find */
-  const verdict = ai.verdict || rule.verdict;
+  const verdict = ai.verdict || (loading ? 'One moment…' : rule.verdict);
   const count = ai.count ?? rule.count;
   const noteStyle = `text-[12px] text-muted ${bubble ? 'mt-0.5 mb-0 min-w-0 leading-[1.42] whitespace-pre-wrap after:[clear:both] after:block' : 'mt-0 mb-3'}`;
   return (
@@ -220,7 +225,7 @@ export function Summary({ bubble, store, group }) {
       )}
       {ready ? (
         <Written content={ai.content} sources={ai.sources} noteStyle={noteStyle} />
-      ) : (
+      ) : loading ? null : (
         <>
           <b>Supporting (rated 4–5)</b>
           <Sources bubble={bubble} list={rule.supporting} />
