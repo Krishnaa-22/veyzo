@@ -10,8 +10,8 @@ const textButtonStyle =
 const carriesFiles = (e) => [...e.dataTransfer.types].includes('Files');
 
 /* An upload box: drop a picture on it or click it, then crop or remove the picture.
-   photo is null or { src, original, name }: src is the picture to show, original is the one before cropping. */
-export default function ImageUpload({ title, photo, onPick, onCrop, onRemove }) {
+   note: a small line under the box. children: what is said about the picture. photo is null or { src, original, name }: src is the picture to show, original is the one before cropping. */
+export default function ImageUpload({ title, note, photo, onPick, onCrop, onRemove, children }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
   const [cropping, setCropping] = useState(false);
@@ -98,9 +98,11 @@ export default function ImageUpload({ title, photo, onPick, onCrop, onRemove }) 
           <span className="w-full truncate text-[12px] text-muted">{photo.name}</span>
         </div>
       )}
+      <p className="my-0 text-[12px] leading-[1.5] text-muted empty:hidden">{note}</p>
       <p className="my-0 text-[12px] text-cherry-deep empty:hidden" role="alert">
         {error}
       </p>
+      {children}
       {cropping && <CropWindow src={photo.original} onClose={() => setCropping(false)} onCrop={onCrop} />}
     </div>
   );

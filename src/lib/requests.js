@@ -1,5 +1,6 @@
 /* Suggestion requests in the database: the only file that talks to the "requests" table.
    queries.js keeps a copy in the browser, because the screens read it without waiting. */
+import { photoToRead } from './image';
 import { supabase } from './supabase';
 
 const FAILED = 'We could not reach your requests. Check your connection and try again.';
@@ -167,6 +168,17 @@ export async function openProduct(item) {
     () => supabase.rpc('product_page', { item }),
     'We could not open this page. Check your connection and try again.',
   );
+}
+/* The product in a picture, as far as an AI can tell: { state, product, category, exact }.
+   state: found, unknown, limit, off (no AI is set up) or failed. See supabase/functions/product-photo. */
+export async function productInPhoto(src) {
+  try {
+    const image = await photoToRead(src);
+    const { data } = await ask(() => supabase.functions.invoke('product-photo', { body: { image } }));
+    return data?.state ? data : { state: 'failed' };
+  } catch {
+    return { state: 'failed' };
+  }
 }
 export const productLink = (id) => window.location.origin + window.location.pathname + '#/p/' + id;
 

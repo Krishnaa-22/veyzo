@@ -51,13 +51,14 @@ export const PRIVACY = [
     [
       'Supabase runs our database, sign-in and photo storage. Its servers may be outside India.',
       `${AI_COMPANY || 'An AI company'} writes the AI summaries. When a member opens a summary, we send it the product, the budget, the priorities of the request and the words and details of the reviews that count, without names or accounts. That includes reviews that only your community can read. So do not write anything private in a review.`,
+      `When you add a photo or a screenshot while asking about a product, we send a small copy of it to ${AI_COMPANY || 'an AI company'}, which reads the product name from it. We do not save the picture. We only count, for two days, that you did this. So leave out faces, addresses and order numbers.`,
       'Google handles sign-in if you choose it. Our pages also load their lettering from Google Fonts, so Google sees your internet address when you open Veyzo.',
     ],
   ],
   [
     'What stays in your browser',
     [
-      'Your sign-in, a copy of your profile and requests, starred messages and unfinished drafts, so that pages open quickly. A product photo you add while asking stays in your browser and is not sent to us.',
+      'Your sign-in, a copy of your profile and requests, starred messages and unfinished drafts, so that pages open quickly. A product photo you add while asking is not saved by us.',
     ],
   ],
   [

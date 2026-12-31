@@ -47,6 +47,21 @@ export const shrinkPhoto = (file) =>
     0.75,
   );
 
+/* For the AI that reads a product name: large enough for the words on a screenshot. Drawing it again also leaves out
+   what a camera hides in a photo, such as the place. */
+export async function photoToRead(src) {
+  const img = await openPhoto(src);
+  const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+
 /* Loads a picture from its address. Rejects if it is not a readable image. */
 export function openPhoto(src) {
   return new Promise((resolve, reject) => {

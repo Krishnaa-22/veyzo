@@ -4,14 +4,14 @@ import ImageUpload from '../components/ImageUpload';
 import RangeSlider from '../components/RangeSlider';
 import Topbar from '../components/Topbar';
 import { DAY, budgetOf, daysOf, inr, productKey } from '../lib/format';
-import { nameInLink } from '../lib/productLink';
+import { nameInShare } from '../lib/productLink';
 import { copyText } from '../lib/clipboard';
 import { createQuery, recordQuery, tabRequest } from '../lib/queries';
 import Avoid from '../components/Avoid';
 import { Before } from '../components/Changed';
 import WhenItBroke from '../components/Broke';
 import { verdictOf } from '../lib/liveChat';
-import { shareLink } from '../lib/requests';
+import { productInPhoto, shareLink } from '../lib/requests';
 import { read, remove, write } from '../lib/storage';
 import { usePage } from '../lib/usePage';
 
@@ -31,8 +31,12 @@ const PRODUCTS = {
   'Cotton linen shirt': 'Clothing',
 };
 const NAMES = Object.keys(PRODUCTS);
-const PHOTO_MATCH = 'Matched by the file name only. Please confirm.';
-const PHOTO_NO_MATCH = 'We could not identify this image. Type the product name above.';
+const PHOTO_ANSWER = {
+  unknown: 'We could not read which product this is. Try a photo of the box or a screenshot of the shop page, or type the name above.',
+  limit: 'We cannot read more photos today. Please type the name above.',
+  off: 'We cannot read photos at the moment. Please type the name above.',
+  failed: 'We could not read this photo. Check your connection, or type the name above.',
+};
 
 const PRIORITIES = {
   Phone: [
@@ -305,35 +309,50 @@ function Picture({ img, name }) {
   );
 }
 
-function ProductStep({ s, shown, type, set, act, change, img, photo, setPhoto }) {
+function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
   const url = useRef(null);
+  /* what the AI makes of the photo: { state: 'reading' }, an answer of productInPhoto, or null */
+  const [seen, setSeen] = useState(null);
+  const newest = useRef(0);
 
   function identifyLink() {
-    const found = nameInLink(url.current.value.trim());
+    const found = nameInShare(url.current.value.trim());
     if (!found)
-      return act({ found: 'This link does not say which product it is. Copy the name from the shop page and type it above.' });
-    /* one of the suggestions is spelled the way the suggestions are */
-    const known = NAMES.find((p) => productKey(p) === productKey(found.name));
-    const next = withProduct(s, known || found.name);
-    act({
-      ...next,
-      cat: known ? next.cat : found.category || next.cat,
-      found: found.vague
+      return act({ found: 'The name is not in this link. Add a screenshot of the shop page instead, or type the name above.' });
+    take(
+      found.name,
+      found.category,
+      found.vague
         ? 'The link does not say the exact model. Please add it to the name above.'
         : 'Read from the words in your link. Please check the name above.',
-    });
+    );
+  }
+
+  function take(name, category, note) {
+    /* one of the suggestions is spelled the way the suggestions are */
+    const known = NAMES.find((p) => productKey(p) === productKey(name));
+    const next = withProduct(s, known || name);
+    act({ ...next, cat: known ? next.cat : category || next.cat, found: note });
   }
 
   function identifyPhoto(picked) {
     setPhoto(picked);
-    const match = NAMES.find((p) => picked.name.toLowerCase().includes(p.split(' ')[0].toLowerCase()));
-    change((old) => (match ? withProduct(old, match, PHOTO_MATCH) : { ...old, found: PHOTO_NO_MATCH }));
+    readPhoto(picked.src);
   }
 
-  /* the product name stays; only the note about the photo goes */
+  async function readPhoto(src) {
+    const turn = ++newest.current;
+    setSeen({ state: 'reading' });
+    const answer = await productInPhoto(src);
+    /* another photo was chosen meanwhile, or this one was removed */
+    if (turn === newest.current) setSeen(answer);
+  }
+
+  /* the product name stays; only what was said about the photo goes */
   function removePhoto() {
+    newest.current += 1;
     setPhoto(null);
-    change((old) => ([PHOTO_MATCH, PHOTO_NO_MATCH].includes(old.found) ? { ...old, found: '' } : old));
+    setSeen(null);
   }
 
   return (
@@ -366,16 +385,67 @@ function ProductStep({ s, shown, type, set, act, change, img, photo, setPhoto })
           </div>
         </div>
         <ImageUpload
-          title="Upload a product image"
+          title="Add a photo or a screenshot"
+          note={
+            <>
+              An AI (Groq) reads the product name from it. We don&apos;t save the photo.{' '}
+              <Link className="text-inherit underline underline-offset-2" to="/privacy">
+                Privacy
+              </Link>
+            </>
+          }
           photo={photo}
           onPick={identifyPhoto}
-          onCrop={(src) => setPhoto((old) => ({ ...old, src }))}
+          onCrop={(src) => {
+            setPhoto((old) => ({ ...old, src }));
+            /* without the things around it, it may be clear now */
+            if (seen && seen.state !== 'found') readPhoto(src);
+          }}
           onRemove={removePhoto}
-        />
+        >
+          {seen && (
+            <div className="grid justify-items-start gap-3 rounded-[14px] bg-white p-4" role="status">
+              {seen.state === 'found' ? (
+                <>
+                  <p className="my-0 text-[16px] leading-[1.4] wrap-anywhere">
+                    Is this the <b>{seen.product}</b>?
+                  </p>
+                  {!seen.exact && (
+                    <p className="my-0 text-[13px] leading-[1.5] text-muted">
+                      The exact model is not readable in the photo, so please check it.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Pill
+                      onClick={() => {
+                        take(seen.product, seen.category, seen.exact ? '' : 'Please check the model in the name above.');
+                        setSeen(null);
+                      }}
+                    >
+                      Yes
+                    </Pill>
+                    <Pill
+                      onClick={() => {
+                        setSeen(null);
+                        act({ found: 'Please type the name above.' });
+                      }}
+                    >
+                      No
+                    </Pill>
+                  </div>
+                </>
+              ) : (
+                <p className="my-0 text-[14px] leading-[1.5]">
+                  {seen.state === 'reading' ? 'Reading the photo…' : PHOTO_ANSWER[seen.state] || PHOTO_ANSWER.failed}
+                </p>
+              )}
+            </div>
+          )}
+        </ImageUpload>
         <div className="grid content-start gap-2.5 rounded-[22px] bg-pale p-4">
           <label className="grid gap-2 text-[13px] font-semibold xl:text-[14px]">
-            Paste a product URL
-            <input className={inputStyle} ref={url} type="url" placeholder="https://…" />
+            Paste a link, or the whole shared message
+            <input className={inputStyle} ref={url} type="text" inputMode="url" placeholder="https://…" />
           </label>
           <Pill onClick={identifyLink}>Identify from link</Pill>
         </div>
