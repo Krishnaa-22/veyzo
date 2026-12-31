@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { postOwnReview, tidyNotFor } from '../lib/liveChat';
 import { missingIn } from '../lib/faults';
@@ -6,6 +6,7 @@ import { productLink } from '../lib/requests';
 import { copyText } from '../lib/clipboard';
 import { kindOf } from '../lib/productLink';
 import { BrokeQuestion } from './Broke';
+import PhotoName from './PhotoName';
 
 const KINDS = ['Phone', 'Laptop', 'Audio', 'Clothing', 'Other'];
 const USED = [
@@ -55,6 +56,10 @@ export default function OwnReview() {
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState(null);
   const [note, setNote] = useState('');
+  /* the box for a photo, which only reads the name */
+  const [camera, setCamera] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const nameBox = useRef(null);
   const { product, usage, rating, body, notFor, incentive, remind, broke } = form;
   /* what the name says, until you choose */
   const category = form.category || kindOf(product);
@@ -63,6 +68,11 @@ export default function OwnReview() {
     setProblem('');
     setForm((old) => ({ ...old, ...patch }));
   };
+
+  function closeCamera() {
+    setCamera(false);
+    setPhoto(null);
+  }
 
   async function send(e) {
     e.preventDefault();
@@ -80,6 +90,7 @@ export default function OwnReview() {
     setPosted({ id, name: product.trim() });
     setNote('');
     setForm(EMPTY);
+    closeCamera();
     window.scrollTo({ top: 0 });
   }
 
@@ -119,16 +130,41 @@ export default function OwnReview() {
   return (
     <form className={card + ' mb-0 grid gap-6'} onSubmit={send} noValidate>
       <h2 className={title}>Review something you own</h2>
-      <label className={labelStyle}>
-        What is it?
-        <input
-          className={boxStyle}
-          value={product}
-          maxLength={120}
-          placeholder="Brand and model"
-          onChange={(e) => set({ product: e.target.value })}
-        />
-      </label>
+      <div className="grid gap-3">
+        <label className={labelStyle}>
+          What is it?
+          <input
+            ref={nameBox}
+            className={boxStyle}
+            value={product}
+            maxLength={120}
+            placeholder="Brand and model"
+            onChange={(e) => set({ product: e.target.value })}
+          />
+        </label>
+        {camera ? (
+          <PhotoName
+            title="A photo of it, its box or its label"
+            note=", and it is not posted with your review"
+            photo={photo}
+            setPhoto={setPhoto}
+            onTake={({ product: name, category: kind, exact }) => {
+              set({ product: name, category: kind });
+              /* read: the box has done its work. Not quite: the model is still to be typed */
+              if (exact) closeCamera();
+              else nameBox.current.focus();
+            }}
+            onRefuse={() => {
+              closeCamera();
+              nameBox.current.focus();
+            }}
+          />
+        ) : (
+          <button type="button" className={pillStyle + ' justify-self-start'} onClick={() => setCamera(true)}>
+            Read the name from a photo
+          </button>
+        )}
+      </div>
       <div className="grid gap-2" role="group" aria-label="Category">
         <span className="text-[15px] font-semibold">Category</span>
         <div className="flex flex-wrap gap-2">

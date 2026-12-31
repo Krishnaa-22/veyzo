@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import ImageUpload from '../components/ImageUpload';
+import PhotoName from '../components/PhotoName';
 import RangeSlider from '../components/RangeSlider';
 import Topbar from '../components/Topbar';
 import { DAY, budgetOf, daysOf, inr, productKey } from '../lib/format';
@@ -11,7 +11,7 @@ import Avoid from '../components/Avoid';
 import { Before } from '../components/Changed';
 import WhenItBroke from '../components/Broke';
 import { verdictOf } from '../lib/liveChat';
-import { productInPhoto, shareLink } from '../lib/requests';
+import { shareLink } from '../lib/requests';
 import { read, remove, write } from '../lib/storage';
 import { usePage } from '../lib/usePage';
 
@@ -31,13 +31,6 @@ const PRODUCTS = {
   'Cotton linen shirt': 'Clothing',
 };
 const NAMES = Object.keys(PRODUCTS);
-const PHOTO_ANSWER = {
-  unknown: 'We could not read which product this is. Try a photo of the box or a screenshot of the shop page, or type the name above.',
-  limit: 'We cannot read more photos today. Please type the name above.',
-  off: 'We cannot read photos at the moment. Please type the name above.',
-  failed: 'We could not read this photo. Check your connection, or type the name above.',
-};
-
 const PRIORITIES = {
   Phone: [
     'Camera',
@@ -311,9 +304,6 @@ function Picture({ img, name }) {
 
 function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
   const url = useRef(null);
-  /* what the AI makes of the photo: { state: 'reading' }, an answer of productInPhoto, or null */
-  const [seen, setSeen] = useState(null);
-  const newest = useRef(0);
   const nameBox = useRef(null);
 
   function identifyLink() {
@@ -334,26 +324,6 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
     const known = NAMES.find((p) => productKey(p) === productKey(name));
     const next = withProduct(s, known || name);
     act({ ...next, cat: known ? next.cat : category || next.cat, found: note });
-  }
-
-  function identifyPhoto(picked) {
-    setPhoto(picked);
-    readPhoto(picked.src);
-  }
-
-  async function readPhoto(src) {
-    const turn = ++newest.current;
-    setSeen({ state: 'reading' });
-    const answer = await productInPhoto(src);
-    /* another photo was chosen meanwhile, or this one was removed */
-    if (turn === newest.current) setSeen(answer);
-  }
-
-  /* the product name stays; only what was said about the photo goes */
-  function removePhoto() {
-    newest.current += 1;
-    setPhoto(null);
-    setSeen(null);
   }
 
   return (
@@ -386,73 +356,16 @@ function ProductStep({ s, shown, type, set, act, img, photo, setPhoto }) {
             ))}
           </div>
         </div>
-        <ImageUpload
+        <PhotoName
           title="Add a photo or a screenshot"
-          note={
-            <>
-              An AI (Groq) reads the product name from it. We don&apos;t save the photo.{' '}
-              <Link className="text-inherit underline underline-offset-2" to="/privacy">
-                Privacy
-              </Link>
-            </>
-          }
           photo={photo}
-          onPick={identifyPhoto}
-          onCrop={(src) => {
-            setPhoto((old) => ({ ...old, src }));
-            /* without the things around it, it may be clear now */
-            if (seen && seen.state !== 'found') readPhoto(src);
+          setPhoto={setPhoto}
+          onTake={({ product, category, exact }) => {
+            take(product, category, exact ? '' : 'Please add the model to the name above.');
+            if (!exact) nameBox.current.focus();
           }}
-          onRemove={removePhoto}
-        >
-          {seen && (
-            <div className="grid justify-items-start gap-3 rounded-[14px] bg-white p-4" role="status">
-              {seen.state === 'found' ? (
-                <>
-                  <p className="my-0 text-[16px] leading-[1.4] wrap-anywhere">
-                    {seen.exact ? (
-                      <>
-                        Is this the <b>{seen.product}</b>?
-                      </>
-                    ) : (
-                      <>
-                        This looks like <b>{seen.product}</b>.
-                      </>
-                    )}
-                  </p>
-                  {!seen.exact && (
-                    <p className="my-0 text-[13px] leading-[1.5] text-muted">
-                      We can&apos;t read the exact model in the photo, and we don&apos;t guess. You can add it yourself.
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <Pill
-                      onClick={() => {
-                        take(seen.product, seen.category, seen.exact ? '' : 'Please add the model to the name above.');
-                        setSeen(null);
-                        if (!seen.exact) nameBox.current.focus();
-                      }}
-                    >
-                      {seen.exact ? 'Yes' : 'Yes, add the model'}
-                    </Pill>
-                    <Pill
-                      onClick={() => {
-                        setSeen(null);
-                        act({ found: 'Please type the name above.' });
-                      }}
-                    >
-                      No
-                    </Pill>
-                  </div>
-                </>
-              ) : (
-                <p className="my-0 text-[14px] leading-[1.5]">
-                  {seen.state === 'reading' ? 'Reading the photo…' : PHOTO_ANSWER[seen.state] || PHOTO_ANSWER.failed}
-                </p>
-              )}
-            </div>
-          )}
-        </ImageUpload>
+          onRefuse={() => act({ found: 'Please type the name above.' })}
+        />
         <div className="grid content-start gap-2.5 rounded-[22px] bg-pale p-4">
           <label className="grid gap-2 text-[13px] font-semibold xl:text-[14px]">
             Paste a link, or the whole shared message
