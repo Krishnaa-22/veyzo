@@ -364,6 +364,67 @@
 }
 
 /* ---- Animations ---- */
+/* the drawings on the start page: something appears, something goes, a line is written, and the pen that writes it */
+@keyframes artPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes artGone {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes artLine {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes artPen {
+  0% {
+    transform: translate(-81px, -36px);
+  }
+  9% {
+    transform: translate(-70.6px, -39.5px);
+  }
+  19% {
+    transform: translate(-59px, -36px);
+  }
+  29% {
+    transform: translate(-46.4px, -32.5px);
+  }
+  37% {
+    transform: translate(-37px, -36px);
+  }
+  46% {
+    transform: translate(-27px, -39.5px);
+  }
+  55% {
+    transform: translate(-16px, -36px);
+  }
+  65% {
+    transform: translate(-4px, -32.5px);
+  }
+  73.3% {
+    transform: translate(5px, -36px);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
 @keyframes turn {
   to {
     --turn: 360deg;

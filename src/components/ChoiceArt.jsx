@@ -1,7 +1,21 @@
-/* Drawings on the two choice cards */
-export const DiscoverArt = () => (
+/* Drawings on the two choice cards. Each plays once: when the page opens, and again when round goes up.
+   Without animations they show how it ends. */
+const step = (name, time, at, how = 'cubic-bezier(0.2,0.75,0.25,1)') => (round) => ({
+  animation: `${name} ${time}s ${how} ${(round ? 0 : 0.5) + at}s both`,
+});
+const bubbleOne = step('artPop', 0.4, 0);
+const bubbleTwo = step('artPop', 0.4, 0.45);
+const plusGoes = step('artGone', 0.25, 1);
+const tickComes = step('artPop', 0.4, 1.15);
+const line = step('artLine', 1.1, 0.1, 'linear');
+const pen = step('artPen', 1.5, 0.1, 'linear');
+const badge = step('artPop', 0.4, 1.45);
+/* grows from its own middle, or from the corner that points at the phone */
+const middle = 'origin-center [transform-box:fill-box] motion-reduce:animate-none!';
+
+export const DiscoverArt = ({ round = 0 }) => (
   <svg
-    className="relative z-1 h-36.25 w-57.5 [filter:drop-shadow(rgb(11_11_12/0.14)_0px_14px_13px)] transition-[transform] duration-450 ease-[cubic-bezier(0.2,0.75,0.25,1)] group-hover/choice:transform-[translateY(-5px)_scale(1.025)] md:h-[80%]"
+    className="relative z-1 overflow-visible h-36.25 w-57.5 [filter:drop-shadow(rgb(11_11_12/0.14)_0px_14px_13px)] transition-[transform] duration-450 ease-[cubic-bezier(0.2,0.75,0.25,1)] group-hover/choice:transform-[translateY(-5px)_scale(1.025)] md:h-[80%]"
     viewBox="0 0 260 160"
     fill="none"
     aria-hidden="true"
@@ -22,16 +36,29 @@ export const DiscoverArt = () => (
       <path d="M-10 91h152l-12 9H2l-12-9Z" fill="#8A8D93" />
       <path d="M50 91h32l5 5H45l5-5Z" fill="#FFFFFF" />
       <circle cx="66" cy="43" r="16" fill="#C8102E" opacity=".8" />
-      <path d="M57 44h18M66 35v18" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+      <g key={round}>
+        <path className={middle + ' opacity-0'} style={plusGoes(round)} d="M57 44h18M66 35v18" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+        <path className={middle} style={tickComes(round)} d="m58.5 43.5 5.5 5.5 10-12" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </g>
+    <g key={'b' + round}>
+      <g className="origin-bottom-left [transform-box:fill-box] motion-reduce:animate-none!" style={bubbleOne(round)}>
+        <path d="M96 3h38a7 7 0 0 1 7 7v9a7 7 0 0 1-7 7h-31l-10 7 2-8a7 7 0 0 1-6-6v-9a7 7 0 0 1 7-7Z" fill="#FFFFFF" stroke="#0B0B0C" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M99 11.5h31M99 18h20" stroke="#8A8D93" strokeWidth="2.4" strokeLinecap="round" />
+      </g>
+      <g className="origin-bottom-right [transform-box:fill-box] motion-reduce:animate-none!" style={bubbleTwo(round)}>
+        <path d="M9 62h27a7 7 0 0 1 7 7v7a7 7 0 0 1-5 6.7l3 8-11-7.7H9a7 7 0 0 1-7-7v-7a7 7 0 0 1 7-7Z" fill="#0B0B0C" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M11 72.5h23" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+      </g>
     </g>
     <circle cx="222" cy="20" r="5" fill="#C8102E" />
     <path d="M218 20h8M222 16v8" stroke="#fff" strokeWidth="1.2" />
   </svg>
 );
 
-export const ReviewArt = () => (
+export const ReviewArt = ({ round = 0 }) => (
   <svg
-    className="relative z-1 h-37.5 w-52.5 [filter:drop-shadow(rgb(11_11_12/0.12)_0px_13px_14px)] transition-[transform] duration-450 ease-[cubic-bezier(0.2,0.75,0.25,1)] group-hover/choice:transform-[translateY(-5px)_rotate(-1deg)] md:h-[80%]"
+    className="relative z-1 overflow-visible h-37.5 w-52.5 [filter:drop-shadow(rgb(11_11_12/0.12)_0px_13px_14px)] transition-[transform] duration-450 ease-[cubic-bezier(0.2,0.75,0.25,1)] group-hover/choice:transform-[translateY(-5px)_rotate(-1deg)] md:h-[80%]"
     viewBox="0 0 240 165"
     fill="none"
     aria-hidden="true"
@@ -41,13 +68,17 @@ export const ReviewArt = () => (
       <rect x="4" y="2" width="142" height="132" rx="8" fill="#8A8D93" />
       <rect x="0" y="0" width="142" height="132" rx="8" fill="#FFFFFF" stroke="#C9CBCF" />
       <path d="M20 25h91M20 36h102M20 47h85" stroke="#C9CBCF" strokeWidth="2" strokeLinecap="round" />
-      <path d="M20 70c18-12 28 12 44 0s25 12 42 0" stroke="#0B0B0C" strokeWidth="2.5" strokeLinecap="round" />
+      <path key={round} className="[stroke-dasharray:1] motion-reduce:animate-none!" style={line(round)} pathLength="1" d="M20 70c18-12 28 12 44 0s25 12 42 0" stroke="#0B0B0C" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M20 86h94M20 98h79M20 110h88" stroke="#C9CBCF" strokeWidth="2" strokeLinecap="round" />
-      <path d="m108 95 31-55c2-4 8-1 6 3l-31 55-13 8 7-11Z" fill="#C8102E" />
-      <path d="m101 106 7-11 6 4-13 7Z" fill="#0B0B0C" />
+      <g key={'p' + round} className="motion-reduce:animate-none!" style={pen(round)}>
+        <path d="m108 95 31-55c2-4 8-1 6 3l-31 55-13 8 7-11Z" fill="#C8102E" />
+        <path d="m101 106 7-11 6 4-13 7Z" fill="#0B0B0C" />
+      </g>
     </g>
-    <circle cx="190" cy="32" r="18" fill="#FFFFFF" />
-    <path d="m182 32 6 6 11-13" stroke="#0B0B0C" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+    <g key={round} className={middle} style={badge(round)}>
+      <circle cx="190" cy="32" r="18" fill="#FFFFFF" />
+      <path d="m182 32 6 6 11-13" stroke="#0B0B0C" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
     <circle cx="35" cy="111" r="5" fill="#C8102E" />
     <path d="M28 111h14M35 104v14" stroke="#fff" strokeWidth="1.3" />
   </svg>

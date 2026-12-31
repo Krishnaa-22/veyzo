@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Topbar from '../components/Topbar';
 import Changed from '../components/Changed';
@@ -34,7 +35,7 @@ export default function Gateway() {
         >
           <Choice
             to={'/discovery' + suffix}
-            art={<DiscoverArt />}
+            Art={DiscoverArt}
             title="Need a suggestion?"
             about="Ask people who already own it."
             action="Find my product"
@@ -42,7 +43,7 @@ export default function Gateway() {
           <Choice
             dark
             to={'/review/new' + suffix}
-            art={<ReviewArt />}
+            Art={ReviewArt}
             title="Write a review"
             about="Tell people if it's still good."
             action="Review something I own"
@@ -58,15 +59,25 @@ export default function Gateway() {
 }
 
 /* The whole card is the link, not only its button */
-function Choice({ dark, to, art, title, about, action }) {
+function Choice({ dark, to, Art, title, about, action }) {
+  /* goes up when the drawing has to play again */
+  const [round, setRound] = useState(0);
+  const started = useRef(Date.now());
+  function replay(e) {
+    /* not on a touch screen, and not while it still plays */
+    if (e.pointerType !== 'mouse' || Date.now() - started.current < 2600) return;
+    started.current = Date.now();
+    setRound((n) => n + 1);
+  }
   return (
     <div
-      className="group/choice relative flex h-full animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] flex-col overflow-hidden rounded-[32px] bg-cherry text-left text-white transition-[box-shadow] duration-350 ease-[cubic-bezier(0.2,0.75,0.25,1)] [--accent:#C8102E] hover:shadow-[0px_24px_44px_-18px_rgb(11_11_12/0.6)] data-dark:bg-[#26272a]"
+      className="group/choice relative flex h-full animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] flex-col overflow-hidden rounded-[32px] bg-cherry text-left text-white transition-[box-shadow,scale] duration-350 ease-[cubic-bezier(0.2,0.75,0.25,1)] [--accent:#C8102E] hover:shadow-[0px_24px_44px_-18px_rgb(11_11_12/0.6)] has-[a:active]:scale-[0.985] data-dark:bg-[#26272a] motion-reduce:scale-100"
+      onPointerEnter={replay}
       data-dark={dark ? '' : undefined}
       style={{ animationDelay: dark ? '.12s' : undefined }}
     >
       <div className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden bg-transparent before:absolute before:size-61.25 before:rounded-full before:border before:border-white/22 before:mask-[linear-gradient(#000000_45%,transparent_82%)] before:shadow-[0px_0px_0px_25px_rgb(255_255_255/0.07),0px_0px_0px_50px_rgb(255_255_255/0.05)] md:h-[clamp(120px,25vh,300px)]">
-        {art}
+        <Art round={round} />
       </div>
       <div className="flex grow flex-col px-5.5 pt-3 pb-5.5 md:px-[clamp(24px,2.6vw,44px)] md:pb-[clamp(18px,3vh,32px)]">
         <h2 className="my-0 font-display text-[clamp(36px,5.4vh,52px)] leading-[0.98] font-semibold tracking-normal text-balance whitespace-normal text-white uppercase">
@@ -75,7 +86,7 @@ function Choice({ dark, to, art, title, about, action }) {
         <p className="mt-2 mb-0 font-label text-[16px] leading-[1.5] font-normal text-white md:text-[17px]">{about}</p>
         <div className="mt-auto pt-4.5">
           <Link
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5.5 font-label text-[15px] leading-[normal] font-semibold text-jet no-underline before:absolute before:inset-0 before:rounded-[32px] focus-visible:outline-none focus-visible:before:outline-3 focus-visible:before:-outline-offset-6 focus-visible:before:outline-white focus-visible:before:outline-solid"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5.5 font-label text-[15px] leading-[normal] font-semibold text-jet no-underline transition-[background] duration-300 group-hover/choice:bg-[#e3e4e7] before:absolute before:inset-0 before:z-2 before:rounded-[32px] focus-visible:outline-none focus-visible:before:outline-3 focus-visible:before:-outline-offset-6 focus-visible:before:outline-white focus-visible:before:outline-solid"
             to={to}
           >
             {action}
