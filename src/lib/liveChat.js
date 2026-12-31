@@ -301,9 +301,10 @@ export async function thisPhone(share) {
   return data ? { model, name: data } : null;
 }
 
-/* Lets everyone find one of your reviews, or takes that back. Returns what went wrong, or ''. */
+/* Lets anyone read one of your reviews, or takes that back. Returns what went wrong, or ''.
+   anyone: the words beside the button said so. Without it the database shows the review to members only. */
 export async function setPublished(review, publish) {
-  const { data, problem } = await ask(() => supabase.rpc('set_published', { review, publish }), NOT_CHANGED);
+  const { data, problem } = await ask(() => supabase.rpc('set_published', { review, publish, anyone: publish }), NOT_CHANGED);
   return problem || (data ? '' : NOT_CHANGED);
 }
 
@@ -313,7 +314,7 @@ export const tidyNotFor = (words = '') =>
 
 /* A review of something you own, without a request. Returns what went wrong, or ''. */
 export async function postOwnReview({ product, category, usage, rating, body, notFor, incentive, remind, broke }) {
-  const { problem, code } = await ask(
+  const { data, problem, code } = await ask(
     () =>
       supabase.rpc('post_own_review', {
         product: product.trim(),
@@ -325,12 +326,13 @@ export async function postOwnReview({ product, category, usage, rating, body, no
         incentive,
         remind,
         ...(broke ? { broke } : {}),
+        anyone: true,
       }),
     NOT_POSTED,
   );
-  if (code === 'VZ002') return 'You already wrote this review.';
-  if (code === 'VZ006') return 'You have posted 5 reviews today. Please come back tomorrow.';
-  return problem;
+  if (code === 'VZ002') return { problem: 'You already wrote this review.' };
+  if (code === 'VZ006') return { problem: 'You have posted 5 reviews today. Please come back tomorrow.' };
+  return { id: data, problem };
 }
 
 /* Returns what went wrong, or '' */
@@ -665,6 +667,7 @@ export function useLiveChat(group, saved, update, latestSaved, onNew) {
             options: tags,
             incentive,
             publish,
+            ...(publish ? { anyone: true } : {}),
             ...(device ? { device_model: device } : {}),
             ...(trouble ? { problem: trouble } : {}),
             ...(notFor ? { not_for: notFor } : {}),

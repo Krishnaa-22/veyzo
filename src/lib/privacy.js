@@ -6,7 +6,7 @@ export const CONTACT = 'krizzz2408@gmail.com';
 /* The company whose AI writes the summaries, for example 'OpenAI'. Fill this in when the AI is switched on. */
 export const AI_COMPANY = 'Groq';
 
-export const UPDATED = '28 December 2026';
+export const UPDATED = '31 December 2026';
 
 /* [title, [points]] */
 export const PRIVACY = [
@@ -39,7 +39,8 @@ export const PRIVACY = [
     [
       'Only you, in the app: your email address, phone number, city, full name and profile photo.',
       'Members of a community you are in: your messages, reviews, photos and reactions there. They see you as “Member” and four characters, or by your first name if you turn that on in Settings.',
-      'Everyone signed in: your public requests, without your name. Also the reviews you let everyone find and your later check-ins on them, with the same name as in communities but without their photos. They also count when two products are compared. You can take that back at any time.',
+      'Everyone signed in: your public requests, without your name. Also the reviews you let anyone read and your later check-ins on them, with the same name as in communities but without their photos. They also count when two products are compared. You can take that back at any time.',
+      'Anyone on the internet, also without an account: the same reviews and check-ins, on the page of the product. That page shows no name and no photos, and only the month you wrote it. Reviews you shared before 31 December 2026 are not on it, unless you share them again.',
       'Anyone with the link: a public or link-only request, until 30 days after it closes. They do not need an account to read the request, but they need one to read the chat.',
       'Invite-only requests: you, and the people who accepted your invitation. People you invite see the request before they answer.',
       'The people who run Veyzo can open what is stored when they need to, for example to look at a report or to fix a fault.',

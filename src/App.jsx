@@ -7,6 +7,7 @@ import Discovery from './pages/Discovery';
 import Review from './pages/Review';
 import Account from './pages/Account';
 import SharedRequest from './pages/SharedRequest';
+import ProductPage from './pages/ProductPage';
 import Privacy from './pages/Privacy';
 import Stop from './pages/Stop';
 import Reports from './pages/Reports';
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/stop/:secret" element={<Stop />} />
         <Route path="/r/:share" element={<SharedRequest />} />
+        <Route path="/p/:item" element={<ProductPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/gateway" element={<Gateway />} />
           <Route path="/discovery" element={<Discovery />} />

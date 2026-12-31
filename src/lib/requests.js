@@ -160,4 +160,14 @@ export async function openShared(share) {
 }
 
 /* The address to send to friends */
+/* The page of a product that anybody can read. Also takes the id of a review on it. data is null when there is none. */
+export async function openProduct(item) {
+  if (!UUID.test(item || '')) return { data: null, problem: '' };
+  return ask(
+    () => supabase.rpc('product_page', { item }),
+    'We could not open this page. Check your connection and try again.',
+  );
+}
+export const productLink = (id) => window.location.origin + window.location.pathname + '#/p/' + id;
+
 export const shareLink = (share) => window.location.origin + window.location.pathname + '#/r/' + share;

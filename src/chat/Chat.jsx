@@ -492,7 +492,7 @@ function Room({ group, store, update, latest, onBack, live, arrived }) {
         return ask(live.reuse(rid), 'Review posted in this community.');
       }, whileOpen),
       publish: choice((rid, on) =>
-        ask(live.publish(rid, on), on ? 'Everyone on Veyzo can find this review now.' : 'This review stays in its communities.'),
+        ask(live.publish(rid, on), on ? 'Anyone can read this review now, without an account.' : 'This review stays in its communities.'),
       ),
       helpful: choice((rid) => ask(live.helpful(rid, !latest().helpful.includes(rid)))),
       react: choice((id, emoji) => ask(live.react(id, message(id).reacted === emoji ? '' : emoji)), whileOpen),

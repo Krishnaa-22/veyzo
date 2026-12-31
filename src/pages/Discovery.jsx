@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ImageUpload from '../components/ImageUpload';
 import RangeSlider from '../components/RangeSlider';
 import Topbar from '../components/Topbar';
@@ -87,8 +87,12 @@ const EMPTY = {
   helpful: [],
 };
 
-function load() {
-  const saved = { ...EMPTY, ...tabRequest() };
+/* asked: the address, which names a product when you come from its page */
+function load(asked) {
+  let saved = { ...EMPTY, ...tabRequest() };
+  const name = (asked.get('product') || '').trim().slice(0, 120);
+  if (name && productKey(name) !== productKey(saved.name))
+    saved = { ...EMPTY, name, cat: PRIORITIES[asked.get('category')] ? asked.get('category') : EMPTY.cat };
   /* requests saved by an older version kept their own priorities in "must" */
   if (saved.must) {
     saved.extra = [...new Set([...(saved.extra || []), ...saved.must])];
@@ -125,19 +129,24 @@ export default function Discovery() {
   usePage('ask', 'Need a suggestion · Veyzo');
   /* s is the request as typed. shown is what the page is drawn from: it catches up when you leave a field,
      so nothing jumps around while you type. */
+  const { search } = useLocation();
   const [{ s, shown }, setState] = useState(() => {
-    const saved = load();
+    const saved = load(new URLSearchParams(search));
     return { s: saved, shown: saved };
   });
   const [photo, setPhoto] = useState(null);
   const img = photo ? photo.src : '';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { search } = useLocation();
 
   useEffect(() => {
     write('sessionStorage', 'veyzo', s);
   }, [s]);
+  /* the product in the address is taken over once, so that a reload does not undo what you changed since */
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (new URLSearchParams(search).has('product')) navigate('/discovery', { replace: true });
+  }, [search, navigate]);
 
   const change = useCallback((fn) => {
     setState((old) => {

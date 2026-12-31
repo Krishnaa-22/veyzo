@@ -414,7 +414,11 @@ function Experiences() {
         {found.list.map((r) => (
           <section key={r.id} className={cardStyle}>
             <Person name={r.mine ? 'You' : r.written_by} pic={r.mine ? getProfile().pic : ''} />
-            <h3 className={nameStyle + ' wrap-anywhere'}>{r.product}</h3>
+            <h3 className={nameStyle + ' wrap-anywhere'}>
+              <Link className="text-inherit no-underline hover:underline hover:decoration-2 hover:underline-offset-4" to={'/p/' + r.id}>
+                {r.product}
+              </Link>
+            </h3>
             <div className="grid justify-items-start gap-1 text-[14px] leading-[1.45] text-muted">
               {r.owners_asked >= ENOUGH ? (
                 <p className="mt-0 mb-1 rounded-[14px] bg-[#fbe9ec] px-2.5 py-1 text-[13px] font-semibold text-cherry-deep">
@@ -470,7 +474,7 @@ function Experiences() {
                 </p>
               ) : (
                 <button type="button" className={smallButton + ' justify-self-start'} onClick={() => act(r)}>
-                  {r.mine ? 'Stop letting everyone find it' : 'Report'}
+                  {r.mine ? 'Stop letting anyone read it' : 'Report'}
                 </button>
               )}
             </div>

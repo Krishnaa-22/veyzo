@@ -358,7 +358,7 @@ export function MessageMenu({ store, m, closed, run }) {
       )}
       {mine && owner && review.real && (
         <Item icon={review.published ? 'x' : 'search'} onClick={() => run.publish(review.id, !review.published)}>
-          {review.published ? 'Stop letting everyone find it' : 'Let everyone find it'}
+          {review.published ? 'Stop letting anyone read it' : 'Let anyone read it'}
         </Item>
       )}
       {mine && !closed && (

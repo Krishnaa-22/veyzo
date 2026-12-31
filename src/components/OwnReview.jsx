@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { postOwnReview, tidyNotFor } from '../lib/liveChat';
 import { missingIn } from '../lib/faults';
+import { productLink } from '../lib/requests';
+import { copyText } from '../lib/clipboard';
 import { kindOf } from '../lib/productLink';
 import { BrokeQuestion } from './Broke';
 
@@ -43,10 +45,16 @@ const Tick = ({ checked, onChange, children }) => (
 /* A review of something you own, without anybody asking for it. It goes straight to Experiences. */
 export default function OwnReview() {
   const { search } = useLocation();
-  const [form, setForm] = useState(EMPTY);
+  /* from the page of a product: it is already known */
+  const [form, setForm] = useState(() => {
+    const asked = new URLSearchParams(search);
+    const category = asked.get('category');
+    return { ...EMPTY, product: (asked.get('product') || '').slice(0, 120), category: KINDS.includes(category) ? category : '' };
+  });
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const [posted, setPosted] = useState('');
+  const [posted, setPosted] = useState(null);
+  const [note, setNote] = useState('');
   const { product, usage, rating, body, notFor, incentive, remind, broke } = form;
   /* what the name says, until you choose */
   const category = form.category || kindOf(product);
@@ -66,10 +74,11 @@ export default function OwnReview() {
     if (words < LEAST) return setProblem(`Write a little more: ${LEAST - words} more characters, so that it helps someone.`);
     if (missingIn(broke)) return setProblem(missingIn(broke));
     setBusy(true);
-    const wrong = await postOwnReview({ ...form, category, notFor: tidyNotFor(notFor) });
+    const { id, problem: wrong } = await postOwnReview({ ...form, category, notFor: tidyNotFor(notFor) });
     setBusy(false);
     if (wrong) return setProblem(wrong);
-    setPosted(product.trim());
+    setPosted({ id, name: product.trim() });
+    setNote('');
     setForm(EMPTY);
     window.scrollTo({ top: 0 });
   }
@@ -83,16 +92,27 @@ export default function OwnReview() {
       <section className={card} role="status">
         <h2 className={title}>Thank you!</h2>
         <p className="mt-3 mb-0 text-[16px] leading-[1.5] text-muted wrap-anywhere">
-          Your review of the {posted} can help the next buyer.
+          Your review of the {posted.name} can help the next buyer. Send its page to someone who wants to buy one.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" className={mainStyle} onClick={() => setPosted('')}>
+          <Link className={mainStyle + ' no-underline'} to={'/p/' + posted.id}>
+            See its page
+          </Link>
+          <button
+            type="button"
+            className={pillStyle + ' px-5 py-3.5'}
+            onClick={async () => {
+              const url = productLink(posted.id);
+              setNote((await copyText(url)) ? 'Link copied. Anyone can open it.' : 'Copy this link: ' + url);
+            }}
+          >
+            Copy link
+          </button>
+          <button type="button" className={pillStyle + ' px-5 py-3.5'} onClick={() => setPosted(null)}>
             Review something else
           </button>
-          <Link className={pillStyle + ' px-5 py-3.5'} to={'/review/find' + search}>
-            See it in Experiences
-          </Link>
         </div>
+        <p className="mt-4 mb-0 text-[14px] wrap-anywhere text-muted empty:hidden">{note}</p>
       </section>
     );
 
@@ -182,14 +202,14 @@ export default function OwnReview() {
       </div>
       <div>
         <p className="mt-0 mb-4 text-[13px] leading-[1.5] text-muted">
-          Everyone on Veyzo can find this review. You can take it back any time.
+          Anyone can read this review, also without an account. Your name is not shown to them. You can take it back any time.
         </p>
         <p className="mt-0 mb-3 text-[14px] text-cherry-deep empty:hidden" role="alert">
           {problem}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button className={mainStyle}>{busy ? 'Posting…' : 'Post review'}</button>
-          <Link className={pillStyle + ' px-5 py-3.5'} to={'/review/find' + search}>
+          <Link className={pillStyle + ' px-5 py-3.5'} to="/review/find">
             Cancel
           </Link>
         </div>
