@@ -139,7 +139,15 @@ export default function OwnReview() {
 
   return (
     <form className={card + ' mb-0 grid gap-6'} onSubmit={send} noValidate>
-      <h2 className={title}>Review something you own</h2>
+      <div className="grid justify-items-start gap-4">
+        <h2 className={title}>Review something you own</h2>
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[22px] bg-pale px-4.5 py-4">
+          <p className="my-0 text-[15px] leading-[1.4]">Or help someone who is about to buy.</p>
+          <Link className={pillStyle} to={'/review/temp' + search}>
+            Answer a question
+          </Link>
+        </div>
+      </div>
       <div className="grid gap-3">
         <label className={labelStyle}>
           What is it?

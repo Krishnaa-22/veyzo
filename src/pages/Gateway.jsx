@@ -46,7 +46,6 @@ export default function Gateway() {
             title="Write a review"
             about="Tell people if it's still good."
             action="Review something I own"
-            also={['Answer a question', '/review' + suffix]}
           />
         </section>
         <MyQueries />
@@ -58,8 +57,8 @@ export default function Gateway() {
   );
 }
 
-/* The whole card leads to one place. also: [label, address] of a second one, which lies on top of that. */
-function Choice({ dark, to, art, title, about, action, also }) {
+/* The whole card is the link, not only its button */
+function Choice({ dark, to, art, title, about, action }) {
   return (
     <div
       className="group/choice relative flex h-full animate-[0.7s_cubic-bezier(0.2,0.75,0.25,1)_1_both_rise] flex-col overflow-hidden rounded-[32px] bg-cherry text-left text-white transition-[box-shadow] duration-350 ease-[cubic-bezier(0.2,0.75,0.25,1)] [--accent:#C8102E] hover:shadow-[0px_24px_44px_-18px_rgb(11_11_12/0.6)] data-dark:bg-[#26272a]"
@@ -74,7 +73,7 @@ function Choice({ dark, to, art, title, about, action, also }) {
           {title}
         </h2>
         <p className="mt-2 mb-0 font-label text-[16px] leading-[1.5] font-normal text-white md:text-[17px]">{about}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-4.5">
+        <div className="mt-auto pt-4.5">
           <Link
             className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5.5 font-label text-[15px] leading-[normal] font-semibold text-jet no-underline before:absolute before:inset-0 before:rounded-[32px] focus-visible:outline-none focus-visible:before:outline-3 focus-visible:before:-outline-offset-6 focus-visible:before:outline-white focus-visible:before:outline-solid"
             to={to}
@@ -87,14 +86,6 @@ function Choice({ dark, to, art, title, about, action, also }) {
               ↗
             </span>
           </Link>
-          {also && (
-            <Link
-              className="relative py-3 font-label text-[15px] leading-[normal] font-semibold text-white underline decoration-white/50 underline-offset-[5px] hover:decoration-white focus-visible:outline-white"
-              to={also[1]}
-            >
-              {also[0]}
-            </Link>
-          )}
         </div>
       </div>
     </div>
